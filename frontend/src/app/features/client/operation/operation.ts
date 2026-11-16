@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@/core/services/toast.service';
 import { CLIENT_QUICK_AMOUNTS, TRANSACTION_FEES } from '@/core/constants/transaction-fees';
 import { MOBILE_MONEY_OPERATORS } from '@/core/constants/mobile-money-operators';
-import { TransactionType } from '@/core/models/transaction.model';
+import { Transaction, TransactionType } from '@/core/models/transaction.model';
 import { ClientWalletStore } from '@/core/services/client-wallet.store';
 import { WalletService } from '@/core/services/wallet.service';
 import { extractErrorMessage } from '@/core/utils/http-error.util';
@@ -159,14 +159,14 @@ export class Operation {
       const { amount, operatorCode } = this.operationModel();
       const operationType = this.transactionType();
       try {
-        await firstValueFrom(
+        const transaction = await firstValueFrom(
           this.walletService.operate({
             type: operationType,
             amount: Number(amount),
             description: this.buildDescription(operatorCode),
           }),
         );
-        this.walletStore.reload();
+        this.refreshWalletWhenComplete(transaction.id, operationType);
         const formattedAmount = new Intl.NumberFormat('fr-FR').format(Number(amount));
         this.toast.info(
           'Demande prise en compte',
@@ -187,5 +187,25 @@ export class Operation {
       MOBILE_MONEY_OPERATORS.find((operator) => operator.code === operatorCode)?.label ?? '';
     const operationLabel = this.transactionType() === 'WITHDRAWAL' ? 'Retrait' : 'Dépôt';
     return `${operationLabel} ${operatorLabel}`.trim();
+  }
+
+  private refreshWalletWhenComplete(transactionId: number, operationType: TransactionType): void {
+    this.walletService.waitForCompletion(transactionId).subscribe({
+      next: (transaction) => {
+        this.walletStore.reload();
+        if (transaction.status === 'FAILED') {
+          this.toast.error(
+            `${operationType === 'DEPOSIT' ? 'Dépôt' : 'Retrait'} échoué`,
+            transaction.failureReason ?? 'Le mouvement du portefeuille a échoué.',
+          );
+        }
+      },
+      error: () => {
+        this.toast.error(
+          'Vérification indisponible',
+          'La demande a été acceptée, mais son résultat n’a pas pu être vérifié. Consultez votre historique.',
+        );
+      },
+    });
   }
 }

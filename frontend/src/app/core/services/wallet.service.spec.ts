@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { MyTransactionPayload, Transaction } from '@/core/models/transaction.model';
 import { WalletService } from './wallet.service';
 
@@ -35,7 +36,10 @@ describe('WalletService', () => {
     httpController = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpController.verify());
+  afterEach(() => {
+    vi.useRealTimers();
+    httpController.verify();
+  });
 
   it('posts a deposit to the authenticated user transactions endpoint', () => {
     const payload: MyTransactionPayload = {
@@ -66,5 +70,23 @@ describe('WalletService', () => {
     expect(request.request.body).toEqual(payload);
     request.flush(withdrawal);
     expect(result).toEqual(withdrawal);
+  });
+
+  it('polls an accepted transaction until wallet processing completes', async () => {
+    vi.useFakeTimers();
+    const completedTransactions: Transaction[] = [];
+    service.waitForCompletion(32).subscribe((transaction) => completedTransactions.push(transaction));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const pendingRequest = httpController.expectOne(API_ENDPOINTS.transactions.byId(32));
+    expect(pendingRequest.request.method).toBe('GET');
+    pendingRequest.flush({ ...TRANSACTION, status: 'PENDING', balanceAfter: null });
+
+    await vi.advanceTimersByTimeAsync(500);
+
+    const completedRequest = httpController.expectOne(API_ENDPOINTS.transactions.byId(32));
+    completedRequest.flush(TRANSACTION);
+
+    expect(completedTransactions).toEqual([TRANSACTION]);
   });
 });

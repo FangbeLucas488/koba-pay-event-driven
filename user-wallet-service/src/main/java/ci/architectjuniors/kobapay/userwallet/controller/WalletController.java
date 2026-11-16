@@ -97,12 +97,11 @@ public class WalletController {
     }
 
     /**
-     * Applies an idempotent credit. Requires the {@code wallet:credit} scope, which Keycloak only gives to the
-     * service account of transaction-management-service: no user token carries it, so a user can never credit
-     * a wallet directly (deposits go through transaction-management-service, which checks {@code wallet:deposit}).
+     * Applies an idempotent credit over the legacy, scope-protected HTTP endpoint.
+     * Normal transaction processing sends a RabbitMQ command, which invokes the wallet service directly.
      */
     @Operation(summary = "Credit a wallet (service scope wallet:credit)",
-            description = "Replaying the same reference never moves the balance twice. Reserved to transaction-management-service.")
+            description = "Legacy scope-protected HTTP endpoint. Normal transaction processing uses RabbitMQ. Replaying the same reference never moves the balance twice.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Wallet with its balance after the movement", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
             @ApiResponse(responseCode = "403", description = "Missing wallet:credit scope", content = @Content(schema = @Schema(implementation = ApiError.class))),
@@ -115,10 +114,11 @@ public class WalletController {
     }
 
     /**
-     * Applies an idempotent debit. Requires the {@code wallet:debit} scope (same rules as {@link #credit}).
+     * Applies an idempotent debit over the legacy, scope-protected HTTP endpoint.
+     * Normal transaction processing sends a RabbitMQ command, which invokes the wallet service directly.
      */
     @Operation(summary = "Debit a wallet (service scope wallet:debit)",
-            description = "Replaying the same reference never moves the balance twice. Reserved to transaction-management-service.")
+            description = "Legacy scope-protected HTTP endpoint. Normal transaction processing uses RabbitMQ. Replaying the same reference never moves the balance twice.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Wallet with its balance after the movement", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
             @ApiResponse(responseCode = "403", description = "Missing wallet:debit scope", content = @Content(schema = @Schema(implementation = ApiError.class))),

@@ -10,8 +10,8 @@ import java.util.UUID;
 
 /**
  * Wallet business logic. Wallet creation is automatic (when the user is created), and wallet
- * deletion follows user deletion. Transactions are owned by transaction-management-service,
- * which calls the credit/debit endpoints of WalletController (service scopes) to move the balance.
+ * deletion follows user deletion. Transaction-management-service publishes wallet movement
+ * commands through RabbitMQ; the wallet service consumes them and applies movements here.
  */
 public interface WalletService {
 

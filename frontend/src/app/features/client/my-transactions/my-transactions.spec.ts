@@ -227,6 +227,48 @@ describe('MyTransactions', () => {
         expect(normalizedText).toContain('−2000FCFA');
         expect(normalizedText).toContain('48000FCFA');
       });
+
+      it('refreshes a pending transaction until its final status and resulting balance are available', async () => {
+        openPage();
+        await respondWithTransactionsPage([
+          buildTransaction({
+            id: 55,
+            type: 'WITHDRAWAL',
+            status: 'PENDING',
+            amount: 2_000,
+            balanceAfter: null,
+            counterparty: {
+              userId: 8,
+              firstName: 'Awa',
+              lastName: 'Traoré',
+              phoneNumber: '+2250102030405',
+            },
+          }),
+        ]);
+
+        expect(fixture.nativeElement.textContent).toContain('En cours de traitement');
+        expect(fixture.nativeElement.textContent).toContain('En attente');
+
+        await new Promise((resolve) => setTimeout(resolve, 1_100));
+        settle();
+        await respondWithTransactionsPage([
+          buildTransaction({
+            id: 55,
+            type: 'WITHDRAWAL',
+            amount: 2_000,
+            balanceAfter: 48_000,
+            counterparty: {
+              userId: 8,
+              firstName: 'Awa',
+              lastName: 'Traoré',
+              phoneNumber: '+2250102030405',
+            },
+          }),
+        ]);
+
+        expect(fixture.nativeElement.textContent).not.toContain('En cours de traitement');
+        expect(fixture.nativeElement.textContent.replace(/\s/g, '')).toContain('48000FCFA');
+      });
     });
 
     describe('pagination', () => {
