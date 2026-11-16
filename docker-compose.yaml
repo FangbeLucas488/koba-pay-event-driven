@@ -1,0 +1,267 @@
+name: koba-pay
+services:
+  # ---------------------------------------------------------------- rabbitmq
+  # Durable broker for wallet movement commands and results.
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: kobapay-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  # ---------------------------------------------------------------- kobapay-discovery-server
+  # Eureka service registry. Start it first: the services register here and the gateway reads the registry.
+  # Dashboard: http://localhost:8761
+  kobapay-discovery-server:
+    build: ./kobapay-discovery-server
+    container_name: kobapay-discovery-server
+    restart: unless-stopped
+    environment:
+      # Modest memory: keep room for the rest of the stack
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
+      EUREKA_INSTANCE_HOSTNAME: kobapay-discovery-server
+    ports:
+      - "${DISCOVERY_PORT:-8761}:8761"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:8761/ > /dev/null 2>&1 || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 140s
+
+  # ---------------------------------------------------------------- keycloak
+  # Identity provider: credentials, login / refresh / logout, roles and scopes. Dev mode (H2 database kept in a
+  # volume). The realm "kobapay" is imported from ./keycloak/kobapay-realm.json on the FIRST start only.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?KEYCLOAK_ADMIN_USER must be set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in .env}
+      # Fixed public address: the "iss" claim of every token is this URL, whoever calls Keycloak (browser, IDE, container).
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:?KEYCLOAK_PUBLIC_URL must be set in .env}
+      # Still lets containers reach Keycloak through http://keycloak:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      # Modest memory: Keycloak is the heaviest container of the stack
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx768m"
+      # Substituted in kobapay-realm.json (${...} placeholders)
+      KOBAPAY_AUTH_CLIENT_SECRET: ${KOBAPAY_AUTH_CLIENT_SECRET:?KOBAPAY_AUTH_CLIENT_SECRET must be set in .env}
+      USER_WALLET_ADMIN_CLIENT_SECRET: ${USER_WALLET_ADMIN_CLIENT_SECRET:?USER_WALLET_ADMIN_CLIENT_SECRET must be set in .env}
+      TRANSACTION_CLIENT_SECRET: ${TRANSACTION_CLIENT_SECRET:?TRANSACTION_CLIENT_SECRET must be set in .env}
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/kobapay-realm.json:/opt/keycloak/data/import/kobapay-realm.json:ro
+    ports:
+      - "${KEYCLOAK_PORT:-8180}:8080"
+    healthcheck:
+      # The image has no curl: raw HTTP request on the management port (9000) with bash
+      test:
+        - CMD-SHELL
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          grep -q '"status": "UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+
+  # ---------------------------------------------------------------- user-wallet-service
+  user-wallet-db:
+    image: postgres:18
+    container_name: user-wallet-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${USER_WALLET_DB_NAME}
+      POSTGRES_USER: ${USER_WALLET_DB_USER}
+      POSTGRES_PASSWORD: ${USER_WALLET_DB_PASSWORD}
+    ports:
+      - "${USER_WALLET_DB_PORT}:5432"
+    volumes:
+      - user_wallet_db_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${USER_WALLET_DB_USER} -d ${USER_WALLET_DB_NAME}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 140s
+
+  user-wallet-service:
+    build: ./user-wallet-service
+    container_name: user-wallet-service
+    restart: unless-stopped
+    depends_on:
+      user-wallet-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      kobapay-discovery-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      # Eureka: where to register, and the name other containers use to reach this one
+      EUREKA_URL: http://kobapay-discovery-server:8761/eureka
+      # The database is reached through the Docker network, on its internal port
+      DB_URL: jdbc:postgresql://user-wallet-db:5432/${USER_WALLET_DB_NAME}
+      USER_WALLET_DB_USER: ${USER_WALLET_DB_USER}
+      USER_WALLET_DB_PASSWORD: ${USER_WALLET_DB_PASSWORD}
+      # Keycloak: the public URL is the "iss" of the tokens, the base URL is how this container reaches it
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
+      KOBAPAY_AUTH_CLIENT_SECRET: ${KOBAPAY_AUTH_CLIENT_SECRET:?KOBAPAY_AUTH_CLIENT_SECRET must be set in .env}
+      USER_WALLET_ADMIN_CLIENT_SECRET: ${USER_WALLET_ADMIN_CLIENT_SECRET:?USER_WALLET_ADMIN_CLIENT_SECRET must be set in .env}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+      # First administrator, created at startup (leave BOOTSTRAP_ADMIN_EMAIL empty to disable)
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+    ports:
+      - "8080:8080"
+
+  # ---------------------------------------------------------------- transaction-management-service
+  transaction-db:
+    image: postgres:18
+    container_name: transaction-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${TRANSACTION_DB_NAME}
+      POSTGRES_USER: ${TRANSACTION_DB_USER}
+      POSTGRES_PASSWORD: ${TRANSACTION_DB_PASSWORD}
+    ports:
+      - "${TRANSACTION_DB_PORT}:5432"
+    volumes:
+      - transaction_db_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${TRANSACTION_DB_USER} -d ${TRANSACTION_DB_NAME}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 140s
+
+  transaction-management-service:
+    build: ./transaction-management-service
+    container_name: transaction-management-service
+    restart: unless-stopped
+    depends_on:
+      transaction-db:
+        condition: service_healthy
+      user-wallet-service:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+      kobapay-discovery-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      EUREKA_URL: http://kobapay-discovery-server:8761/eureka
+      TRANSACTION_DB_URL: jdbc:postgresql://transaction-db:5432/${TRANSACTION_DB_NAME}
+      TRANSACTION_DB_USER: ${TRANSACTION_DB_USER}
+      TRANSACTION_DB_PASSWORD: ${TRANSACTION_DB_PASSWORD}
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+      # Inside Docker, "localhost" would be the container itself: use the service name
+      # (the USER_WALLET_BASE_URL value of .env is only meant for running outside Docker)
+      USER_WALLET_BASE_URL: http://user-wallet-service:8080
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+    ports:
+      - "8081:8081"
+
+  # ---------------------------------------------------------------- kobapay-gateway
+  # Single entry point: routes /api/v1/... to the services found in the Eureka registry and exposes POST /identity-service/token (Keycloak login and refresh).
+  # In production only this port should be published; the service ports above are kept for local development.
+  kobapay-gateway:
+    build: ./kobapay-gateway
+    container_name: kobapay-gateway
+    restart: unless-stopped
+    depends_on:
+      kobapay-discovery-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      # Modest memory: the gateway is light, keep room for the rest of the stack
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+      EUREKA_URL: http://kobapay-discovery-server:8761/eureka
+      # Keycloak, for POST /identity-service/token: the base URL is how this container reaches it
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
+      KOBAPAY_AUTH_CLIENT_SECRET: ${KOBAPAY_AUTH_CLIENT_SECRET:?KOBAPAY_AUTH_CLIENT_SECRET must be set in .env}
+    ports:
+      - "${GATEWAY_PORT:-8000}:8000"
+
+  # ---------- Angular front (Node, ng serve) ----------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: koba-pay-frontend:latest
+    container_name: koba-pay-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:4200"
+    depends_on:
+      user-wallet-service:
+        condition: service_started
+      transaction-management-service:
+        condition: service_started
+
+  # ---------------------------------------------------------------- admin
+  adminer:
+    image: adminer:5
+    container_name: koba-pay-adminer
+    restart: unless-stopped
+    depends_on:
+      user-wallet-db:
+        condition: service_healthy
+      transaction-db:
+        condition: service_healthy
+    environment:
+      # Default server only: type "transaction-db" in the login form for the other database
+      ADMINER_DEFAULT_SERVER: user-wallet-db
+    ports:
+      - "${ADMINER_PORT}:8080"
+
+volumes:
+  user_wallet_db_data:
+  transaction_db_data:
+  keycloak_data:
+  rabbitmq_data:
