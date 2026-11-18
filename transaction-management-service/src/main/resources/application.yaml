@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: transaction-management-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+  datasource:
+    # This service has its own database; never use the user-wallet-service database.
+    url: ${TRANSACTION_DB_URL:jdbc:postgresql://localhost:${TRANSACTION_DB_PORT:5434}/${TRANSACTION_DB_NAME:transaction_db}}
+    username: ${TRANSACTION_DB_USER:kobapay}
+    password: ${TRANSACTION_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+server:
+  port: 8081
+  error:
+    include-message: always
+    include-stacktrace: on_param
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+koba-pay:
+  api:
+    title: Koba-Pay Transaction Management Service API
+    description: Transactions and transfers of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
+    version: 1.0.0
+    server-url: http://localhost:8081
+  user-wallet:
+    base-url: ${USER_WALLET_BASE_URL:http://localhost:8080}
+    response-timeout: 5s
+    max-retries: 2
+  security:
+    # Validation of the Keycloak access tokens. The issuer is the PUBLIC address of the realm (the "iss" claim);
+    # the keys are downloaded from the address this service really uses to reach Keycloak (inside Docker: keycloak:8080).
+    issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
+    jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+    audience: transaction-management-service
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    ci.architectjuniors.kobapay.transmngt: DEBUG
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    instance-id: ${spring.application.name}:${server.port:8081}
