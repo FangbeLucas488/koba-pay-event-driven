@@ -11,8 +11,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Each row represents one movement on one wallet. A transfer creates two rows (a sender withdrawal
- * and a recipient deposit) that share the same {@code transferReference}.
+ * Each row represents one movement on one wallet. Wallet identity can be unresolved while the
+ * transaction is PENDING. A transfer creates two rows (a sender withdrawal and a recipient deposit)
+ * that share the same {@code transferReference}.
  *
  * <p>
  * There are no JPA relationships to users or wallets because they belong to user-wallet-service.
@@ -46,18 +47,18 @@ public class TransactionEntity {
     private UUID reference = UUID.randomUUID();
 
     // Store IDs only; wallets and users belong to user-wallet-service.
-    @Column(name = "wallet_id", nullable = false)
+    @Column(name = "wallet_id")
     private Long walletId;
 
     // Wallet owner copied at creation to filter the user's transactions and find their latest
     // transaction without calling the other service.
-    @Column(name = "user_id", nullable = false, updatable = false)
+    @Column(name = "user_id")
     private Long userId;
 
-    @Column(name = "owner_first_name", nullable = false, updatable = false, length = 100)
+    @Column(name = "owner_first_name", length = 100)
     private String ownerFirstName;
 
-    @Column(name = "owner_last_name", nullable = false, updatable = false, length = 100)
+    @Column(name = "owner_last_name", length = 100)
     private String ownerLastName;
 
     @Enumerated(EnumType.STRING)
@@ -109,7 +110,7 @@ public class TransactionEntity {
     @Column(name = "counterparty_last_name", length = 100)
     private String counterpartyLastName;
 
-    @Column(name = "counterparty_phone_number", length = 14)
+    @Column(name = "counterparty_phone_number", length = 20)
     private String counterpartyPhoneNumber;
 
     /**

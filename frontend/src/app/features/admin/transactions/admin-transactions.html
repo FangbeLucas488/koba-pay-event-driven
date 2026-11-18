@@ -86,7 +86,9 @@
                 <td class="px-6 py-3.5 text-ink-muted">
                   {{ transaction.reference | transactionReference }}
                 </td>
-                <td class="px-4 py-3.5 font-medium">{{ transaction.ownerName }}</td>
+                <td class="px-4 py-3.5 font-medium">
+                  {{ transaction.ownerName ?? (transaction.status === 'PENDING' ? 'En attente' : '—') }}
+                </td>
                 <td class="px-4 py-3.5">
                   <app-badge [tone]="typeTones[transaction.type]">{{
                     typeLabels[transaction.type]

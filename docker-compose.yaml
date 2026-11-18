@@ -178,8 +178,6 @@ services:
     depends_on:
       transaction-db:
         condition: service_healthy
-      user-wallet-service:
-        condition: service_started
       keycloak:
         condition: service_healthy
       kobapay-discovery-server:
@@ -198,9 +196,6 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
-      # Inside Docker, "localhost" would be the container itself: use the service name
-      # (the USER_WALLET_BASE_URL value of .env is only meant for running outside Docker)
-      USER_WALLET_BASE_URL: http://user-wallet-service:8080
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
     ports:
       - "8081:8081"

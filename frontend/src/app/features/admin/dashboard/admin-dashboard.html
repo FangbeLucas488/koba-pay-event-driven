@@ -119,7 +119,15 @@
         <tbody>
           @for (transaction of data.recentTransactions; track transaction.id) {
             <tr class="table-row">
-              <td class="px-6 py-4 font-medium">{{ transaction.walletId | walletNumber }}</td>
+              <td class="px-6 py-4 font-medium">
+                @if (transaction.walletId !== null) {
+                  {{ transaction.walletId | walletNumber }}
+                } @else if (transaction.status === 'PENDING') {
+                  En attente
+                } @else {
+                  —
+                }
+              </td>
               <td class="px-4 py-4">
                 <app-badge [tone]="typeTones[transaction.type]">{{
                   typeLabels[transaction.type]

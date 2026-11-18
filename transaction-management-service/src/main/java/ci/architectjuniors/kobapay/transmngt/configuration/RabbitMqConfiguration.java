@@ -9,6 +9,7 @@ import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFacto
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.boot.amqp.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMqConfiguration {
 
     public static final String EXCHANGE = "kobapay.events";
+    public static final String MOVEMENT_COMMAND_QUEUE = "user-wallet.movement-commands";
     public static final String MOVEMENT_RESULT_QUEUE = "transaction-management.movement-results";
     public static final String MOVEMENT_COMMAND_ROUTING_KEY = "wallet.movement.command";
     public static final String MOVEMENT_RESULT_ROUTING_KEY = "wallet.movement.result";
@@ -31,7 +33,22 @@ public class RabbitMqConfiguration {
     }
 
     @Bean
-    Binding transactionMovementResultBinding(Queue transactionMovementResultQueue,
+    Queue walletMovementCommandQueue() {
+        return QueueBuilder.durable(MOVEMENT_COMMAND_QUEUE).build();
+    }
+
+    @Bean
+    Binding walletMovementCommandBinding(@Qualifier("walletMovementCommandQueue")
+                                         Queue walletMovementCommandQueue,
+                                         DirectExchange kobaPayEventsExchange) {
+        return BindingBuilder.bind(walletMovementCommandQueue)
+                .to(kobaPayEventsExchange)
+                .with(MOVEMENT_COMMAND_ROUTING_KEY);
+    }
+
+    @Bean
+    Binding transactionMovementResultBinding(@Qualifier("transactionMovementResultQueue")
+                                              Queue transactionMovementResultQueue,
                                               DirectExchange kobaPayEventsExchange) {
         return BindingBuilder.bind(transactionMovementResultQueue)
                 .to(kobaPayEventsExchange)

@@ -20,7 +20,8 @@ export interface Transaction {
   balanceAfter: number | null;
   /** Reason provided by wallet processing when the movement fails. */
   failureReason?: string | null;
-  walletId: number;
+  /** May be unknown until asynchronous wallet processing resolves a user or transfer. */
+  walletId: number | null;
   /** Free-text label (operator for Mobile Money, optional note for a transfer). */
   description: string | null;
   /** Set only for a transfer: who is on the other side. Null for a deposit or withdrawal. */
@@ -33,7 +34,8 @@ export interface Transaction {
   reversalOfTransferReference: string | null;
   /** ISO-8601 date string. */
   createdAt: string;
-  ownerName: string;
+  /** Owner snapshot; null until asynchronous wallet processing resolves the wallet. */
+  ownerName: string | null;
 }
 
 /** Payload of a deposit or withdrawal on the authenticated user's wallet. */
