@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '@/core/auth/auth.service';
@@ -29,6 +29,8 @@ import { Loader } from '@/shared/ui/loader/loader';
 const RECENT_TRANSACTIONS_COUNT = 6;
 /** Operations fetched at once; the monthly totals are computed from them. */
 const TRANSACTIONS_FETCH_SIZE = 100;
+/** Automatic reload interval for PENDING transactions (60s). */
+const PENDING_REFRESH_INTERVAL_MS = 60_000;
 
 @Component({
   selector: 'app-my-wallet',
@@ -86,6 +88,22 @@ export class MyWallet {
   protected readonly statusLabels = TRANSACTION_STATUS_LABELS;
   protected readonly statusTones = TRANSACTION_STATUS_TONES;
   protected readonly typeLabels = CLIENT_TRANSACTION_LABELS;
+
+  constructor() {
+    // Reloads transactions every 60s while any are PENDING
+    // so PENDING → SUCCESS is visible without manual refresh.
+    effect((onCleanup) => {
+      const hasPendingTransactions = this.transactions().some(
+        (transaction) => transaction.status === 'PENDING',
+      );
+      if (!hasPendingTransactions) return;
+
+      const intervalId = setInterval(() => {
+        this.transactionsResource.reload();
+      }, PENDING_REFRESH_INTERVAL_MS);
+      onCleanup(() => clearInterval(intervalId));
+    });
+  }
 
   protected reload(): void {
     this.walletStore.reload();

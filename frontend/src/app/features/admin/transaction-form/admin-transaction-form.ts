@@ -141,10 +141,10 @@ export class AdminTransactionForm {
       label: `${walletNumber(wallet.id)} · ${this.ownerNameOf(wallet.userId)}`,
     }));
     const transaction = this.viewedTransaction();
-    const isMissing = transaction && !options.some((option) => option.id === transaction.walletId);
-    return isMissing
-      ? [...options, { id: transaction.walletId, label: walletNumber(transaction.walletId) }]
-      : options;
+    if (transaction?.walletId == null || options.some((option) => option.id === transaction.walletId)) {
+      return options;
+    }
+    return [...options, { id: transaction.walletId, label: walletNumber(transaction.walletId) }];
   });
 
   protected readonly selectedWallet = computed(() =>
@@ -194,7 +194,7 @@ export class AdminTransactionForm {
       untracked(() => {
         this.transactionType.set(transaction.type);
         this.transactionModel.set({
-          walletId: String(transaction.walletId),
+          walletId: transaction.walletId === null ? '' : String(transaction.walletId),
           amount: String(transaction.amount),
         });
       });
@@ -232,10 +232,13 @@ export class AdminTransactionForm {
 
   protected readonly recapWalletNumber = computed(() => {
     const id = this.selectedWallet()?.id ?? this.viewedTransaction()?.walletId;
-    return id === undefined ? '' : walletNumber(id);
+    if (id != null) return walletNumber(id);
+    return this.viewedTransaction()?.status === 'PENDING' ? 'En attente' : '—';
   });
   protected readonly recapOwnerName = computed(() => {
     const wallet = this.selectedWallet();
-    return wallet ? this.ownerNameOf(wallet.userId) : '';
+    if (wallet) return this.ownerNameOf(wallet.userId);
+    const transaction = this.viewedTransaction();
+    return transaction?.ownerName ?? (transaction?.status === 'PENDING' ? 'En attente' : '—');
   });
 }

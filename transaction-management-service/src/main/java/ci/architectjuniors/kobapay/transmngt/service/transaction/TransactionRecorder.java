@@ -1,7 +1,9 @@
 package ci.architectjuniors.kobapay.transmngt.service.transaction;
 
+import ci.architectjuniors.kobapay.common.event.WalletSnapshot;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionStatus;
+import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
 import ci.architectjuniors.kobapay.transmngt.repository.TransactionRepository;
 import ci.architectjuniors.kobapay.transmngt.service.LegDraft;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +48,32 @@ public class TransactionRecorder {
         transaction.setStatus(TransactionStatus.FAILED);
         transaction.setFailureReason(reason);
         return transactionRepository.save(transaction);
+    }
+
+    @Transactional
+    public void resolveWallet(Long id, WalletSnapshot wallet) {
+        applyWallet(findOrThrow(id), wallet);
+    }
+
+    @Transactional
+    public void resolveTransfer(UUID transferReference, WalletSnapshot sender, WalletSnapshot recipient) {
+        for (TransactionEntity leg : transactionRepository.findAllByTransferReference(transferReference)) {
+            if (leg.getType() == TransactionType.WITHDRAWAL) {
+                if (sender != null) {
+                    applyWallet(leg, sender);
+                }
+                if (recipient != null) {
+                    applyCounterparty(leg, recipient);
+                }
+            } else {
+                if (recipient != null) {
+                    applyWallet(leg, recipient);
+                }
+                if (sender != null) {
+                    applyCounterparty(leg, sender);
+                }
+            }
+        }
     }
 
     @Transactional
@@ -98,6 +126,21 @@ public class TransactionRecorder {
             transaction.setCounterpartyPhoneNumber(other.phoneNumber());
         }
         return transaction;
+    }
+
+    private static void applyWallet(TransactionEntity transaction, WalletSnapshot wallet) {
+        transaction.setWalletId(wallet.id());
+        transaction.setUserId(wallet.userId());
+        transaction.setOwnerFirstName(wallet.ownerFirstName());
+        transaction.setOwnerLastName(wallet.ownerLastName());
+    }
+
+    private static void applyCounterparty(TransactionEntity transaction, WalletSnapshot counterparty) {
+        transaction.setCounterpartyWalletId(counterparty.id());
+        transaction.setCounterpartyUserId(counterparty.userId());
+        transaction.setCounterpartyFirstName(counterparty.ownerFirstName());
+        transaction.setCounterpartyLastName(counterparty.ownerLastName());
+        transaction.setCounterpartyPhoneNumber(counterparty.ownerPhoneNumber());
     }
 
     private TransactionEntity findOrThrow(Long id) {

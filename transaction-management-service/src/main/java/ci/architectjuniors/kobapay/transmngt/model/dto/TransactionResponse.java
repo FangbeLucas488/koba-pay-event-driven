@@ -12,7 +12,7 @@ import java.util.UUID;
 public record TransactionResponse(
         @Schema(example = "100") Long id,
         @Schema(description = "Unique public reference", example = "3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c") UUID reference,
-        @Schema(example = "1") Long walletId,
+        @Schema(description = "Wallet ID; null until Wallet resolves an asynchronous request", nullable = true) Long walletId,
         TransactionType type,
         TransactionStatus status,
         @Schema(description = "Amount in XOF", example = "5000") BigDecimal amount,
@@ -26,7 +26,8 @@ public record TransactionResponse(
         UUID reversalOfTransferReference,
         @Schema(description = "Reason a movement failed; present only after asynchronous processing fails", nullable = true)
         String failureReason,
-        @Schema(description = "Full name of the wallet owner", example = "Kouassi Awa") String ownerName) {
+        @Schema(description = "Full name of the wallet owner; null until Wallet resolves an asynchronous request",
+                example = "Kouassi Awa", nullable = true) String ownerName) {
 
     /**
      * Compatibility constructor (13 arguments): keeps existing callers and tests compiling.

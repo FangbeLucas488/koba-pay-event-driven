@@ -36,16 +36,14 @@ public class TransferController {
     /**
      * Transfers money from the authenticated user to the requested recipient.
      */
-    @Operation(summary = "Send money to another KobaPay user", description = "Asynchronously debits the authenticated user's wallet and then credits the wallet of the user owning the given "
-            + "phone number. The sender is always the authenticated user. "
+    @Operation(summary = "Send money to another KobaPay user", description = "Resolves both wallets asynchronously, debits the authenticated user's wallet, and then credits the wallet of the user owning the given "
+            + "phone number. The sender is always the authenticated user. Wallet identity and recipient details may initially be null. "
             + "The recipient sees a deposit mentioning the sender; the sender sees a withdrawal mentioning "
             + "the recipient. Returns the sender-side transaction.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Transfer accepted; sender-side transaction is PENDING", content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
             @ApiResponse(responseCode = "400", description = "Invalid data (phone number or amount)", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "A wallet could not be found", content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Unknown recipient, transfer to oneself, or concurrent balance update", content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PreAuthorize("hasAuthority('SCOPE_transfer:send')")
     @PostMapping

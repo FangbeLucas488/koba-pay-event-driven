@@ -16,7 +16,7 @@ function withBearerToken(request: HttpRequest<unknown>, accessToken: string): Ht
  * Attaches a valid bearer token to every private request.
  * - If the access token expires within the refresh margin, it is renewed first (no sign-out).
  * - If the API still answers 401, the token is renewed once and the request is replayed.
- * - The user is signed out only when the renewal fails or the replayed request is rejected again.
+ * - The user is NEVER signed out automatically: only the logout button disconnects them.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
@@ -39,9 +39,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
             switchMap((renewedToken) =>
               next(withBearerToken(request, renewedToken)).pipe(
                 catchError((retryError: unknown) => {
-                  if (retryError instanceof HttpErrorResponse && retryError.status === 401) {
-                    authService.logout();
-                  }
+                  // Do not auto-sign out on a second 401: only the logout button disconnects the user.
                   return throwError(() => retryError);
                 }),
               ),

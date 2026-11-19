@@ -31,6 +31,11 @@ public class WalletMovementResultHandler {
         }
 
         TransactionEntity leg = matching.get();
+        if (result.succeeded() && result.balanceAfter() == null) {
+            handleTransferResolution(leg, result);
+            return;
+        }
+        resolveWallets(leg, result);
         if (isCompensation(leg)) {
             handleCompensationResult(leg, result);
             return;
@@ -50,6 +55,37 @@ public class WalletMovementResultHandler {
             handleReversalSuccess(leg);
         } else {
             handleTransferSuccess(leg);
+        }
+    }
+
+    private void handleTransferResolution(TransactionEntity leg, WalletMovementResult result) {
+        if (leg.getTransferReference() == null
+                || leg.getType() != TransactionType.WITHDRAWAL
+                || leg.getReversalOfTransferReference() != null
+                || result.wallet() == null
+                || result.counterparty() == null) {
+            throw new IllegalStateException(
+                    "Résolution de portefeuille invalide pour la transaction " + leg.getReference());
+        }
+
+        recorder.resolveTransfer(leg.getTransferReference(), result.wallet(), result.counterparty());
+        TransactionEntity resolvedDebit = transactionRepository.findByReference(leg.getReference())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Transaction " + leg.getReference() + " introuvable après résolution"));
+        movementPublisher.publish(resolvedDebit);
+    }
+
+    private void resolveWallets(TransactionEntity leg, WalletMovementResult result) {
+        if (result.wallet() == null) {
+            return;
+        }
+
+        if (leg.getTransferReference() != null
+                && leg.getReversalOfTransferReference() == null
+                && leg.getType() == TransactionType.WITHDRAWAL) {
+            recorder.resolveTransfer(leg.getTransferReference(), result.wallet(), result.counterparty());
+        } else if (leg.getTransferReference() == null) {
+            recorder.resolveWallet(leg.getId(), result.wallet());
         }
     }
 

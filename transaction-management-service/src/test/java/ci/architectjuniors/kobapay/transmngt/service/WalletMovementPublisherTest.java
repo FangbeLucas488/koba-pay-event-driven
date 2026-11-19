@@ -35,6 +35,28 @@ class WalletMovementPublisherTest {
                 RabbitMqConfiguration.EXCHANGE,
                 RabbitMqConfiguration.MOVEMENT_COMMAND_ROUTING_KEY,
                 new WalletMovementCommand(
-                        reference, 9L, WalletMovementDirection.DEBIT, new BigDecimal("2400")));
+                        reference, 9L, null, WalletMovementDirection.DEBIT,
+                        new BigDecimal("2400"), null));
+    }
+
+    @Test
+    void publishesTransferResolutionByUserAndRecipientPhone() {
+        UUID reference = UUID.randomUUID();
+        UUID transferReference = UUID.randomUUID();
+        TransactionEntity transaction = new TransactionEntity();
+        transaction.setReference(reference);
+        transaction.setUserId(70L);
+        transaction.setTransferReference(transferReference);
+        transaction.setCounterpartyPhoneNumber("0712345678");
+        transaction.setType(TransactionType.WITHDRAWAL);
+        transaction.setAmount(new BigDecimal("2400"));
+
+        publisher.publishTransferResolution(transaction);
+
+        verify(rabbitTemplate).convertAndSend(
+                RabbitMqConfiguration.EXCHANGE,
+                RabbitMqConfiguration.MOVEMENT_COMMAND_ROUTING_KEY,
+                new WalletMovementCommand(reference, null, 70L,
+                        WalletMovementDirection.RESOLVE, new BigDecimal("2400"), "0712345678"));
     }
 }

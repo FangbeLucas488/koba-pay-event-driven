@@ -1,16 +1,12 @@
 package ci.architectjuniors.kobapay.transmngt.service.transfer;
 
-import ci.architectjuniors.kobapay.common.exception.BusinessRuleException;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransactionResponse;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransferRequest;
-import ci.architectjuniors.kobapay.transmngt.model.dto.WalletView;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
-import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
 import ci.architectjuniors.kobapay.transmngt.model.mapper.TransactionMapper;
 import ci.architectjuniors.kobapay.transmngt.service.LegDraft;
 import ci.architectjuniors.kobapay.transmngt.service.WalletMovementPublisher;
 import ci.architectjuniors.kobapay.transmngt.service.transaction.TransactionRecorder;
-import ci.architectjuniors.kobapay.transmngt.service.user.UserWalletClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,30 +17,21 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TransferServiceImpl implements TransferService {
 
-    private static final String SELF_TRANSFER = "Vous ne pouvez pas vous envoyer de l'argent à vous-même";
-
-    private final UserWalletClient userWalletClient;
     private final TransactionRecorder recorder;
     private final WalletMovementPublisher movementPublisher;
     private final TransactionMapper mapper;
 
     @Override
     public TransactionResponse transfer(Long senderUserId, TransferRequest request) {
-        WalletView sender = userWalletClient.getWalletByUserId(senderUserId);
-        WalletView recipient = userWalletClient.getWalletByPhoneNumber(request.recipientPhoneNumber());
-
-        if (recipient.userId().equals(senderUserId)) {
-            throw new BusinessRuleException(SELF_TRANSFER);
-        }
-
         UUID transferReference = UUID.randomUUID();
         List<TransactionEntity> legs = recorder.openAll(
-                LegDraft.transferLeg(sender, TransactionType.WITHDRAWAL, request.amount(), recipient, transferReference),
-                LegDraft.transferLeg(recipient, TransactionType.DEPOSIT, request.amount(), sender, transferReference)
+                LegDraft.transferRequestDebit(
+                        senderUserId, request.recipientPhoneNumber(), request.amount(), transferReference),
+                LegDraft.transferRequestCredit(request.amount(), transferReference)
         );
 
         TransactionEntity debitLeg = legs.get(0);
-        movementPublisher.publish(debitLeg);
+        movementPublisher.publishTransferResolution(debitLeg);
         return mapper.toResponse(debitLeg);
     }
 }

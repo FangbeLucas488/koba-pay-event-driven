@@ -47,6 +47,9 @@
       <div class="flex flex-col gap-2">
         <label class="label" for="transaction-wallet">Portefeuille</label>
         <select id="transaction-wallet" class="field" [formField]="transactionForm.walletId">
+          @if (isConsultation() && viewedTransaction()?.walletId === null) {
+            <option value="">Portefeuille en cours d'identification</option>
+          }
           @for (walletOption of walletOptions(); track walletOption.id) {
             <option [value]="walletOption.id">{{ walletOption.label }}</option>
           }

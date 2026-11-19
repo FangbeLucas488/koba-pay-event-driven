@@ -1,6 +1,7 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
 import ci.architectjuniors.kobapay.common.event.WalletMovementResult;
+import ci.architectjuniors.kobapay.common.event.WalletSnapshot;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionStatus;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
@@ -38,6 +39,42 @@ class WalletMovementResultHandlerTest {
 
         verify(recorder).markSuccess(1L, new BigDecimal("8000"));
         verify(publisher).publish(credit);
+    }
+
+    @Test
+    void transferResultResolvesBothWalletsBeforeContinuingTheSaga() {
+        UUID reference = UUID.randomUUID();
+        UUID transferReference = UUID.randomUUID();
+        TransactionEntity debit = leg(1L, reference, transferReference, TransactionType.WITHDRAWAL);
+        TransactionEntity credit = leg(2L, UUID.randomUUID(), transferReference, TransactionType.DEPOSIT);
+        WalletSnapshot sender = new WalletSnapshot(7L, 70L, "Awa", "Kouassi", "+2250701020304");
+        WalletSnapshot recipient = new WalletSnapshot(8L, 80L, "Moussa", "Traore", "+2250712345678");
+        when(transactionRepository.findByReference(reference)).thenReturn(Optional.of(debit));
+        when(transactionRepository.findAllByTransferReference(transferReference))
+                .thenReturn(List.of(debit, credit));
+
+        handler.handle(WalletMovementResult.succeeded(reference, new BigDecimal("8000"), sender, recipient));
+
+        verify(recorder).resolveTransfer(transferReference, sender, recipient);
+        verify(recorder).markSuccess(1L, new BigDecimal("8000"));
+        verify(publisher).publish(credit);
+    }
+
+    @Test
+    void successfulTransferResolutionPublishesDebitOnlyAfterPersistingWalletSnapshots() {
+        UUID reference = UUID.randomUUID();
+        UUID transferReference = UUID.randomUUID();
+        TransactionEntity debit = leg(1L, reference, transferReference, TransactionType.WITHDRAWAL);
+        WalletSnapshot sender = new WalletSnapshot(7L, 70L, "Awa", "Kouassi", "+2250701020304");
+        WalletSnapshot recipient = new WalletSnapshot(8L, 80L, "Moussa", "Traore", "+2250712345678");
+        when(transactionRepository.findByReference(reference)).thenReturn(Optional.of(debit));
+
+        handler.handle(WalletMovementResult.resolved(reference, sender, recipient));
+
+        verify(recorder).resolveTransfer(transferReference, sender, recipient);
+        verify(transactionRepository, org.mockito.Mockito.times(2)).findByReference(reference);
+        verify(publisher).publish(debit);
+        verify(recorder, never()).markSuccess(any(), any());
     }
 
     @Test

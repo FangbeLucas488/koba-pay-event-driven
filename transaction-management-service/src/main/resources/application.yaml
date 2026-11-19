@@ -47,10 +47,6 @@ koba-pay:
     description: Transactions and transfers of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
     version: 1.0.0
     server-url: http://localhost:8081
-  user-wallet:
-    base-url: ${USER_WALLET_BASE_URL:http://localhost:8080}
-    response-timeout: 5s
-    max-retries: 2
   security:
     # Validation of the Keycloak access tokens. The issuer is the PUBLIC address of the realm (the "iss" claim);
     # the keys are downloaded from the address this service really uses to reach Keycloak (inside Docker: keycloak:8080).

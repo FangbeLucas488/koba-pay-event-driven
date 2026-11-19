@@ -43,15 +43,12 @@ public class TransactionController {
      * Creates a transaction for the wallet specified in the request.
      */
     @Operation(summary = "Create a transaction",
-            description = "Records a deposit or withdrawal for asynchronous wallet processing; returns a PENDING transaction.")
+            description = "Records a deposit or withdrawal for asynchronous wallet processing; returns a PENDING transaction. "
+                    + "Wallet identity and owner name may be null until user-wallet-service processes the command.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Transaction accepted for asynchronous processing",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
             @ApiResponse(responseCode = "400", description = "Invalid data",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "Wallet not found",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "409", description = "Concurrent balance modification",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
     @PreAuthorize("hasRole('ADMIN')")
@@ -67,15 +64,14 @@ public class TransactionController {
      * Creates a transaction for the authenticated user's wallet.
      */
     @Operation(summary = "Deposit or withdraw on my own wallet",
-            description = "Records a deposit or withdrawal on the wallet of the authenticated user.")
+            description = "Records a deposit or withdrawal for the authenticated user's wallet. "
+                    + "Wallet identity is resolved asynchronously and may initially be null.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Transaction accepted for asynchronous processing",
                     content = @Content(schema = @Schema(implementation = TransactionResponse.class))),
             @ApiResponse(responseCode = "400", description = "Invalid data",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Missing scope wallet:deposit or wallet:withdraw",
-                    content = @Content(schema = @Schema(implementation = ApiError.class))),
-            @ApiResponse(responseCode = "404", description = "No wallet for this user",
                     content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
     // The scope decides: wallet:deposit for a deposit, wallet:withdraw for a withdrawal (granted per user by Keycloak).

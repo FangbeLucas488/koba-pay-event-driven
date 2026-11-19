@@ -7,7 +7,6 @@ import ci.architectjuniors.kobapay.transmngt.model.dto.MyTransactionRequest;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransactionCreateRequest;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransactionResponse;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransactionUpdateRequest;
-import ci.architectjuniors.kobapay.transmngt.model.dto.WalletView;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionStatus;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
@@ -15,7 +14,6 @@ import ci.architectjuniors.kobapay.transmngt.model.mapper.TransactionMapper;
 import ci.architectjuniors.kobapay.transmngt.repository.TransactionRepository;
 import ci.architectjuniors.kobapay.transmngt.service.LegDraft;
 import ci.architectjuniors.kobapay.transmngt.service.WalletMovementPublisher;
-import ci.architectjuniors.kobapay.transmngt.service.user.UserWalletClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,25 +29,23 @@ public class TransactionServiceImpl implements TransactionService {
     private static final String RESOURCE = "Transaction";
 
     private final TransactionRepository transactionRepository;
-    private final UserWalletClient userWalletClient;
     private final TransactionRecorder recorder;
     private final WalletMovementPublisher movementPublisher;
     private final TransactionMapper mapper;
 
     @Override
     public TransactionResponse create(TransactionCreateRequest request) {
-        WalletView wallet = userWalletClient.getWallet(request.walletId());
         TransactionEntity pending = recorder.open(
-                LegDraft.regular(wallet, request.type(), request.amount(), request.description()));
+                LegDraft.regular(request.walletId(), null, request.type(),
+                        request.amount(), request.description()));
         movementPublisher.publish(pending);
         return mapper.toResponse(pending);
     }
 
     @Override
     public TransactionResponse createForUser(Long userId, MyTransactionRequest request) {
-        WalletView wallet = userWalletClient.getWalletByUserId(userId);
         TransactionEntity pending = recorder.open(
-                LegDraft.regular(wallet, request.type(), request.amount(), request.description()));
+                LegDraft.regular(null, userId, request.type(), request.amount(), request.description()));
         movementPublisher.publish(pending);
         return mapper.toResponse(pending);
     }
@@ -57,7 +53,6 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<TransactionResponse> findByWallet(Long walletId, Pageable pageable) {
-        userWalletClient.getWallet(walletId);
         return PageResponse.from(
                 transactionRepository.findByWalletIdOrderByCreatedAtDesc(walletId, pageable)
                         .map(mapper::toResponse));
