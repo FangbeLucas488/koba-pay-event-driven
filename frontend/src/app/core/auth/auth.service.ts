@@ -21,7 +21,10 @@ import { User } from '@/core/models/user.model';
 const SESSION_STORAGE_KEY = 'kobapay.session';
 const SPRING_ROLE_PREFIX = 'ROLE_';
 /** The access token is renewed when it expires in less than this delay (leaves time for requests in flight). */
-const TOKEN_REFRESH_MARGIN_MS = 10_000;
+const TOKEN_REFRESH_MARGIN_MS = 60_000;
+
+/** Interval between two background checks of the access token validity. */
+const PROACTIVE_REFRESH_INTERVAL_MS = 30_000;
 
 /** Token response of the Keycloak token endpoint (snake_case, as defined by OAuth 2.0). */
 interface KeycloakTokenResponse {
@@ -80,11 +83,20 @@ export class AuthService {
   private readonly session = signal<AuthResponse | null>(this.restoreSession());
   /** The refresh request in progress, shared so that parallel API calls never refresh twice. */
   private refreshInFlight$: Observable<string> | null = null;
+  /** ID of the interval that proactively refreshes the access token in the background. */
+  private proactiveRefreshInterval: ReturnType<typeof setInterval> | null = null;
 
   readonly currentUser = computed<User | null>(() => this.session()?.user ?? null);
   readonly accessToken = computed<string | null>(() => this.session()?.accessToken ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly isAdmin = computed(() => hasAdminRole(this.session()?.user));
+  /**
+   * `true` when the refresh token was rejected by Keycloak (expired / revoked / already used).
+   * The user is NOT signed out automatically: they can keep using the app until they
+   * explicitly click the logout button. The UI can react to this signal to show a banner.
+   */
+  readonly refreshFailed = computed(() => this._refreshFailed());
+  private readonly _refreshFailed = signal(false);
 
   /**
    * Authenticates the user with Keycloak (password grant), then loads the profile.
@@ -118,6 +130,39 @@ export class AuthService {
     return this.http
       .post<AuthResponse>(API_ENDPOINTS.auth.register, payload)
       .pipe(tap((response) => this.startSession(response, false)));
+  }
+
+  /**
+   * Starts a background interval that proactively renews the access token before it
+   * expires, so the user is never suddenly disconnected by an expired token.
+   * The call is fire-and-forget: it never blocks the UI.
+   */
+  private startProactiveRefresh(): void {
+    this.stopProactiveRefresh();
+    this.proactiveRefreshInterval = setInterval(() => {
+      const session = this.session();
+      if (!session) {
+        this.stopProactiveRefresh();
+        return;
+      }
+      const expiresAt = session.expiresAt ?? 0;
+      if (expiresAt <= Date.now() + TOKEN_REFRESH_MARGIN_MS) {
+        this.refreshAccessToken().subscribe({
+          next: () => this._refreshFailed.set(false),
+          error: () => {
+            // refreshAccessToken already set _refreshFailed on 400/401.
+            // We deliberately do not sign the user out here.
+          },
+        });
+      }
+    }, PROACTIVE_REFRESH_INTERVAL_MS);
+  }
+
+  private stopProactiveRefresh(): void {
+    if (this.proactiveRefreshInterval !== null) {
+      clearInterval(this.proactiveRefreshInterval);
+      this.proactiveRefreshInterval = null;
+    }
   }
 
   /** Ends the session on the client side. */
@@ -157,13 +202,17 @@ export class AuthService {
 
     const refreshRequest$ = this.requestTokens(API_ENDPOINTS.auth.refresh, refreshGrant).pipe(
       map((tokens): AuthResponse => ({ ...tokens, user: session.user })),
-      tap((renewedSession) => this.updateStoredSession(renewedSession)),
+      tap((renewedSession) => {
+        this._refreshFailed.set(false);
+        this.updateStoredSession(renewedSession);
+      }),
       map((renewedSession) => renewedSession.accessToken),
       catchError((error: unknown) => {
-        // 400 / 401: the refresh token is expired or revoked, signing in again is the only way out.
-        // Anything else (network, server down) is temporary: the session is kept.
+        // 400 / 401: the refresh token is expired, revoked or already used.
+        // We do NOT sign the user out automatically: only the logout button does that.
+        // The session is kept so the user stays on the app; the UI can react via `refreshFailed`.
         if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 401)) {
-          this.logout();
+          this._refreshFailed.set(true);
         }
         return throwError(() => error);
       }),
@@ -186,6 +235,7 @@ export class AuthService {
     this.session.set(session);
     const targetStorage = shouldRemember ? localStorage : sessionStorage;
     targetStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    this.startProactiveRefresh();
   }
 
   /** Replaces the tokens of the current session, in the storage that already holds it. */
@@ -202,6 +252,7 @@ export class AuthService {
   }
 
   private clearSession(): void {
+    this.stopProactiveRefresh();
     this.session.set(null);
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);

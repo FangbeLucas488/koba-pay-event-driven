@@ -1,6 +1,5 @@
 package ci.architectjuniors.kobapay.userwallet.wallet.messaging;
 
-import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
@@ -74,11 +73,7 @@ public class WalletMovementListener {
         rabbitTemplate.convertAndSend(
                 RabbitMqConfiguration.EXCHANGE,
                 RabbitMqConfiguration.MOVEMENT_RESULT_ROUTING_KEY,
-                result,
-                message -> {
-                    message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-                    return message;
-                });
+                result);
     }
 
     private static WalletSnapshot snapshot(WalletResponse wallet) {

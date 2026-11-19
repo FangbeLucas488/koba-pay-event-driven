@@ -6,7 +6,6 @@ import ci.architectjuniors.kobapay.transmngt.configuration.RabbitMqConfiguration
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
 import lombok.RequiredArgsConstructor;
-import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
@@ -38,11 +37,9 @@ public class WalletMovementPublisher {
                         transaction.getUserId(),
                         direction,
                         transaction.getAmount(),
-                        transferRecipientPhone(transaction, direction)),
-                message -> {
-                    message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-                    return message;
-                });
+                        transferRecipientPhone(transaction, direction)
+                )
+        );
     }
 
     private static String transferRecipientPhone(TransactionEntity transaction, WalletMovementDirection direction) {

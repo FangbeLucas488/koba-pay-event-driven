@@ -29,7 +29,7 @@ import { Pagination } from '@/shared/ui/pagination/pagination';
 import { StatusMessage } from '@/shared/ui/status-message/status-message';
 
 const PAGE_SIZE = 10;
-const PENDING_REFRESH_INTERVAL_MS = 1_000;
+const PENDING_REFRESH_INTERVAL_MS = 60_000;
 
 @Component({
   selector: 'app-my-transactions',

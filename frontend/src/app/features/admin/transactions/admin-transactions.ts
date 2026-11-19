@@ -42,6 +42,7 @@ type TypeFilter = 'ALL' | TransactionType;
 
 const PAGE_SIZE = 8;
 const SEARCH_DEBOUNCE_MS = 300;
+const PENDING_REFRESH_INTERVAL_MS = 60_000;
 
 const TYPE_FILTER_OPTIONS: readonly SegmentedOption<TypeFilter>[] = [
   { value: 'ALL', label: 'Toutes' },
@@ -134,6 +135,22 @@ export class AdminTransactions {
     effect(() => {
       this.debouncedSearchText();
       untracked(() => this.pageIndex.set(0));
+    });
+
+    // Reloads transactions every 60s while any are PENDING
+    // so PENDING → SUCCESS is visible without manual refresh.
+    effect((onCleanup) => {
+      const hasPendingTransactions = this.transactionsPage()?.content.some(
+        (transaction) => transaction.status === 'PENDING',
+      );
+      if (!hasPendingTransactions) return;
+
+      const intervalId = setInterval(() => {
+        if (!this.transactionsResource.isLoading()) {
+          this.transactionsResource.reload();
+        }
+      }, PENDING_REFRESH_INTERVAL_MS);
+      onCleanup(() => clearInterval(intervalId));
     });
   }
 

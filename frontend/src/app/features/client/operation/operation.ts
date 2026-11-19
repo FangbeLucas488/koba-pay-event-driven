@@ -151,6 +151,7 @@ export class Operation {
 
   protected onSubmit(event: Event): void {
     event.preventDefault();
+    if (this.isSubmitting()) return; // Guards against a double click while the request is in flight.
     void submit(this.operationForm, async () => {
       const wallet = this.walletStore.wallet();
       if (!wallet) return;
