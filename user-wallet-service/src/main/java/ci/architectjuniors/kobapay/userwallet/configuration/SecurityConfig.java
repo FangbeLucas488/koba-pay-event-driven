@@ -3,6 +3,9 @@ package ci.architectjuniors.kobapay.userwallet.configuration;
 import ci.architectjuniors.kobapay.common.security.KeycloakJwtAuthenticationConverter;
 import ci.architectjuniors.kobapay.common.security.SecurityDefaults;
 import ci.architectjuniors.kobapay.common.security.SecurityErrorHandler;
+import ci.architectjuniors.kobapay.common.security.ServiceTokenProperties;
+import ci.architectjuniors.kobapay.common.security.ServiceTokenValidator;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -25,6 +28,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@EnableConfigurationProperties(ServiceTokenProperties.class)
 public class SecurityConfig {
 
     /**
@@ -54,5 +58,14 @@ public class SecurityConfig {
                         .requestMatchers(SecurityDefaults.TECHNICAL_PATHS).permitAll()
                         .anyRequest().authenticated());
         return http.build();
+    }
+
+    /**
+     * Validator of the inter-service tokens (transaction-management-service -> user-wallet-service). Its decoder is
+     * kept private on purpose: a second {@code JwtDecoder} bean would replace the one that validates user tokens.
+     */
+    @Bean
+    ServiceTokenValidator serviceTokenValidator(ServiceTokenProperties properties) {
+        return ServiceTokenValidator.fromProperties(properties);
     }
 }

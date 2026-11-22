@@ -64,9 +64,19 @@ koba-pay:
     issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: user-wallet-service
+  service-token:
+    # Validation of the inter-service JWT authentication (transaction-management-service -> user-wallet-service).
+    # The expected audience is the name of the emitting service.
+    issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
+    jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+    audience: transaction-management-service
+    # Keycloak client that must have obtained the token (azp claim): a user token is rejected even if its audience matches.
+    authorized-party: transaction-management-service
+    # A command may wait in the queue while this service is down: its token is accepted this long after its expiry.
+    queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:24h}
   keycloak:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
-    timeout: 60s
+    timeout: 20s
     realm: ${KEYCLOAK_REALM:kobapay}
     # Login / refresh / logout of the users
     login-client-id: kobapay-auth
@@ -74,6 +84,11 @@ koba-pay:
     # Service account that creates, updates and deletes the users in Keycloak
     admin-client-id: user-wallet-service-admin
     admin-client-secret: ${USER_WALLET_ADMIN_CLIENT_SECRET}
+    service-client:
+      # Client credentials of this service: its token is attached to every wallet movement result sent to transaction-management-service.
+      token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
+      client-id: user-wallet-service
+      client-secret: ${USER_WALLET_SERVICE_CLIENT_SECRET}
   bootstrap-admin:
     # First administrator, created at startup when the email is set (see keycloak/README.md). Leave empty to disable.
     email: ${BOOTSTRAP_ADMIN_EMAIL:}

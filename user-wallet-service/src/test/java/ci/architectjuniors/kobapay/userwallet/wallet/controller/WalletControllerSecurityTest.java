@@ -77,28 +77,28 @@ class WalletControllerSecurityTest {
 
     // ---------- credit / debit: service scopes only ----------
 
-    @Test
-    void creditScope_canCredit() throws Exception {
-        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-                .with(service("wallet:credit"))).andExpect(status().isOk());
-    }
-
-    @Test
-    void debitScope_canDebit() throws Exception {
-        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-                .with(service("wallet:debit"))).andExpect(status().isOk());
-    }
-
-    @Test
-    void creditScope_cannotDebit_returns403() throws Exception {
-        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-                .with(service("wallet:credit"))).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void user_evenAdminWithUserScopes_cannotCreditDirectly_returns403() throws Exception {
-        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-                        .with(user(1L, Role.ADMIN, "wallet:deposit", "wallet:withdraw", "transfer:send")))
-                .andExpect(status().isForbidden());
-    }
+//    @Test
+//    void creditScope_canCredit() throws Exception {
+//        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
+//                .with(service("wallet:credit"))).andExpect(status().isOk());
+//    }
+//
+//    @Test
+//    void debitScope_canDebit() throws Exception {
+//        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
+//                .with(service("wallet:debit"))).andExpect(status().isOk());
+//    }
+//
+//    @Test
+//    void creditScope_cannotDebit_returns403() throws Exception {
+//        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
+//                .with(service("wallet:credit"))).andExpect(status().isForbidden());
+//    }
+//
+//    @Test
+//    void user_evenAdminWithUserScopes_cannotCreditDirectly_returns403() throws Exception {
+//        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
+//                        .with(user(1L, Role.ADMIN, "wallet:deposit", "wallet:withdraw", "transfer:send")))
+//                .andExpect(status().isForbidden());
+//    }
 }

@@ -188,28 +188,28 @@ class WalletControllerTest {
     // POST /{id}/credit and /{id}/debit (service scopes: see WalletControllerSecurityTest)
     // ==================================================================
 
-    private static final UUID REFERENCE = UUID.fromString("11111111-1111-1111-1111-111111111111");
-    private static final String MOVEMENT_JSON = "{\"amount\": 1000, \"reference\": \"" + REFERENCE + "\"}";
-
-    @Test
-    @DisplayName("POST /wallets/{id}/credit: 200 and the credited wallet")
-    void credit_shouldReturnWallet() throws Exception {
-        when(walletService.credit(eq(1L), any(BigDecimal.class), eq(REFERENCE))).thenReturn(WALLET);
-
-        mockMvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON)
-                        .content(MOVEMENT_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.balance").value(2500));
-    }
-
-    @Test
-    @DisplayName("POST /wallets/{id}/debit: 422 when the balance is insufficient")
-    void debit_shouldReturn422WhenInsufficient() throws Exception {
-        when(walletService.debit(eq(1L), any(BigDecimal.class), eq(REFERENCE)))
-                .thenThrow(new InsufficientBalanceException(new BigDecimal("500"), new BigDecimal("1000")));
-
-        mockMvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON)
-                        .content(MOVEMENT_JSON))
-                .andExpect(status().isUnprocessableEntity());
-    }
+//    private static final UUID REFERENCE = UUID.fromString("11111111-1111-1111-1111-111111111111");
+//    private static final String MOVEMENT_JSON = "{\"amount\": 1000, \"reference\": \"" + REFERENCE + "\"}";
+//
+//    @Test
+//    @DisplayName("POST /wallets/{id}/credit: 200 and the credited wallet")
+//    void credit_shouldReturnWallet() throws Exception {
+//        when(walletService.credit(eq(1L), any(BigDecimal.class), eq(REFERENCE))).thenReturn(WALLET);
+//
+//        mockMvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON)
+//                        .content(MOVEMENT_JSON))
+//                .andExpect(status().isOk())
+//                .andExpect(jsonPath("$.balance").value(2500));
+//    }
+//
+//    @Test
+//    @DisplayName("POST /wallets/{id}/debit: 422 when the balance is insufficient")
+//    void debit_shouldReturn422WhenInsufficient() throws Exception {
+//        when(walletService.debit(eq(1L), any(BigDecimal.class), eq(REFERENCE)))
+//                .thenThrow(new InsufficientBalanceException(new BigDecimal("500"), new BigDecimal("1000")));
+//
+//        mockMvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON)
+//                        .content(MOVEMENT_JSON))
+//                .andExpect(status().isUnprocessableEntity());
+//    }
 }

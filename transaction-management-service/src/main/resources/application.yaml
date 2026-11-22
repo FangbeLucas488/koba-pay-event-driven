@@ -53,6 +53,22 @@ koba-pay:
     issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: transaction-management-service
+  service-token:
+    # Validation of the inter-service JWT of wallet movement results (user-wallet-service -> transaction-management-service).
+    issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
+    jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+    audience: user-wallet-service
+    # Keycloak client that must have obtained the token (azp claim): a user token is rejected even if its audience matches.
+    authorized-party: user-wallet-service
+    # A result may wait in the queue while this service is down: its token is accepted this long after its expiry.
+    queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:24h}
+  keycloak:
+    service-client:
+      # Keycloak token endpoint (client_credentials grant) used to obtain the inter-service service JWT.
+      token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
+      client-id: transaction-management-service
+      client-secret: ${TRANSACTION_CLIENT_SECRET}
+      timeout: 60s
 springdoc:
   api-docs:
     enabled: true
