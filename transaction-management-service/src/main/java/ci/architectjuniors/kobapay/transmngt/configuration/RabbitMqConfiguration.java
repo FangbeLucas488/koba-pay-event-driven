@@ -11,13 +11,26 @@ import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.boot.amqp.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+import ci.architectjuniors.kobapay.transmngt.configuration.properties.MessagingProperties;
 
 @Configuration
+@EnableScheduling
+@EnableConfigurationProperties(MessagingProperties.class)
 public class RabbitMqConfiguration {
 
     public static final String EXCHANGE = "kobapay.events";
     public static final String MOVEMENT_COMMAND_QUEUE = "user-wallet.movement-commands";
+    /**
+     * Parking queue of the commands the main queue kept refusing. Its name must NOT
+     * contain the name of the main
+     * queue, so that a RabbitMQ policy (regex, not anchored) limiting the main
+     * queue never applies to it.
+     */
+    public static final String MOVEMENT_COMMAND_DEAD_LETTER_QUEUE = "transaction-management.movement-commands.dlq";
     public static final String MOVEMENT_RESULT_QUEUE = "transaction-management.movement-results";
     public static final String MOVEMENT_COMMAND_ROUTING_KEY = "wallet.movement.command";
     public static final String MOVEMENT_RESULT_ROUTING_KEY = "wallet.movement.result";
@@ -38,18 +51,24 @@ public class RabbitMqConfiguration {
     }
 
     @Bean
-    Binding walletMovementCommandBinding(@Qualifier("walletMovementCommandQueue")
-                                         Queue walletMovementCommandQueue,
-                                         DirectExchange kobaPayEventsExchange) {
+    Queue walletMovementCommandDeadLetterQueue() {
+        // Plain durable queue, no max length: it is the overflow area. Reached through
+        // the default exchange.
+        return QueueBuilder.durable(MOVEMENT_COMMAND_DEAD_LETTER_QUEUE).build();
+    }
+
+    @Bean
+    Binding walletMovementCommandBinding(@Qualifier("walletMovementCommandQueue") Queue walletMovementCommandQueue,
+            DirectExchange kobaPayEventsExchange) {
         return BindingBuilder.bind(walletMovementCommandQueue)
                 .to(kobaPayEventsExchange)
                 .with(MOVEMENT_COMMAND_ROUTING_KEY);
     }
 
     @Bean
-    Binding transactionMovementResultBinding(@Qualifier("transactionMovementResultQueue")
-                                              Queue transactionMovementResultQueue,
-                                              DirectExchange kobaPayEventsExchange) {
+    Binding transactionMovementResultBinding(
+            @Qualifier("transactionMovementResultQueue") Queue transactionMovementResultQueue,
+            DirectExchange kobaPayEventsExchange) {
         return BindingBuilder.bind(transactionMovementResultQueue)
                 .to(kobaPayEventsExchange)
                 .with(MOVEMENT_RESULT_ROUTING_KEY);

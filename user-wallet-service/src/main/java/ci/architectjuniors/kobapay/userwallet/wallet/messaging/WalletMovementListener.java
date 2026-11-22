@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -18,7 +17,6 @@ import ci.architectjuniors.kobapay.common.event.WalletMovementResult;
 import ci.architectjuniors.kobapay.common.security.ServiceToken;
 import ci.architectjuniors.kobapay.common.security.ServiceTokenValidator;
 import ci.architectjuniors.kobapay.userwallet.configuration.RabbitMqConfiguration;
-import ci.architectjuniors.kobapay.userwallet.service.keycloak.MessagingTokenClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,9 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 public class WalletMovementListener {
 
     private final WalletMovementProcessor processor;
-    private final RabbitTemplate rabbitTemplate;
     private final ServiceTokenValidator serviceTokenValidator;
-    private final MessagingTokenClient messagingTokenClient;
+    private final WalletMovementResultPublisher resultPublisher;
 
     @RabbitListener(queues = RabbitMqConfiguration.MOVEMENT_COMMAND_QUEUE)
     public void handle(WalletMovementCommand command) {
@@ -55,10 +52,8 @@ public class WalletMovementListener {
 
         log.info("Movement {} processed: {}", command.reference(),
                 result.succeeded() ? "SUCCESS" : result.failureCode());
-        rabbitTemplate.convertAndSend(
-                RabbitMqConfiguration.EXCHANGE,
-                RabbitMqConfiguration.MOVEMENT_RESULT_ROUTING_KEY,
-                result.withServiceToken(messagingTokenClient.serviceToken()));
+        // Retried while the result queue is full, then parked in the dead letter queue
+        resultPublisher.publish(result);
     }
 
     /**

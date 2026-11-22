@@ -9,6 +9,8 @@ spring:
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
     channel-rpc-timeout: 10s
+    # The broker confirms (ack) or refuses (nack) each published message: needed to detect a full queue
+    publisher-confirm-type: correlated
   config:
     import:
       - "optional:file:.env[.properties]"
@@ -45,6 +47,13 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
 koba-pay:
+  messaging:
+    # Publication of the wallet movement commands when the main queue is full
+    max-attempts: 10
+    retry-delay: 500ms
+    confirm-timeout: 5s
+    # ISO-8601: how often the dead letter queue is replayed into the main queue
+    replay-interval: PT5S
   api:
     title: Koba-Pay Transaction Management Service API
     description: Transactions and transfers of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
@@ -91,8 +100,3 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     instance-id: ${spring.application.name}:${server.port:8081}
-    # Register the IP (not the container hostname) and heartbeat fast: a dead instance leaves the registry in
-    # ~15 s instead of 90 s, during which the gateway keeps routing to it and answers 504
-    prefer-ip-address: true
-    lease-renewal-interval-in-seconds: 5
-    lease-expiration-duration-in-seconds: 15
