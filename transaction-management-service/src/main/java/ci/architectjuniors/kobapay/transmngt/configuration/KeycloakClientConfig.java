@@ -22,7 +22,7 @@ public class KeycloakClientConfig {
 
     @Bean
     WebClient keycloakWebClient(WebClient.Builder builder, KeycloakServiceClientProperties properties) {
-        Duration timeout = properties.timeout() != null ? properties.timeout() : Duration.ofSeconds(30);
+        Duration timeout = properties.timeout() != null ? properties.timeout() : Duration.ofSeconds(5);
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) timeout.toMillis())
                 .responseTimeout(timeout);

@@ -25,7 +25,6 @@ public record WalletMovementCommand(
         this(reference, walletId, null, direction, amount, null, null);
     }
 
-    /** Constructeur de compatibilité sans token de service (tests et usages hors RabbitMQ). */
     public WalletMovementCommand(UUID reference, Long walletId, Long userId,
                                  WalletMovementDirection direction, BigDecimal amount,
                                  String counterpartyPhoneNumber) {

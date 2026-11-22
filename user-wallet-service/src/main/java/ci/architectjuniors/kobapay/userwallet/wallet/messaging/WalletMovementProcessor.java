@@ -15,10 +15,21 @@ import ci.architectjuniors.kobapay.userwallet.service.wallet.WalletService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Applies a wallet movement command. The scopes are checked by {@code @PreAuthorize} against the
- * {@code SecurityContext} that {@link WalletMovementListener} fills from the validated service token.
+ * Applies a wallet movement command. The scopes are checked by
+ * {@code @PreAuthorize} against the
+ * {@code SecurityContext} that {@link WalletMovementListener} fills from the
+ * validated service token.
  *
- * <p>This must stay a separate bean: {@code @PreAuthorize} works through a proxy, so a call from the listener
+ * <p>
+ * Scopes required from the sender (granted by Keycloak to the
+ * transaction-management-service client):
+ * {@code command:publish} (right to send commands) plus {@code wallet:credit}
+ * or {@code wallet:debit}
+ * (right to move money in that direction).
+ *
+ * <p>
+ * This must stay a separate bean: {@code @PreAuthorize} works through a proxy,
+ * so a call from the listener
  * class to its own methods would not be checked.
  */
 @Component
@@ -27,17 +38,17 @@ public class WalletMovementProcessor {
 
     private final WalletService walletService;
 
-    @PreAuthorize("hasAuthority('SCOPE_command:consume') and hasAuthority('SCOPE_wallet:credit')")
+    @PreAuthorize("hasAuthority('SCOPE_command:publish') and hasAuthority('SCOPE_wallet:credit')")
     public WalletMovementResult credit(WalletMovementCommand command) {
         return process(command);
     }
 
-    @PreAuthorize("hasAuthority('SCOPE_command:consume') and hasAuthority('SCOPE_wallet:debit')")
+    @PreAuthorize("hasAuthority('SCOPE_command:publish') and hasAuthority('SCOPE_wallet:debit')")
     public WalletMovementResult debit(WalletMovementCommand command) {
         return process(command);
     }
 
-    @PreAuthorize("hasAuthority('SCOPE_command:consume') and hasAuthority('SCOPE_wallet:credit')")
+    @PreAuthorize("hasAuthority('SCOPE_command:publish') and hasAuthority('SCOPE_wallet:credit')")
     public WalletMovementResult resolve(WalletMovementCommand command) {
         return process(command);
     }
@@ -46,8 +57,10 @@ public class WalletMovementProcessor {
         WalletResponse wallet = null;
         WalletResponse counterparty = null;
         try {
-            // The user id comes from the command body: the service token carries no user id and does not
-            // sign the body, so the sender is trusted (authenticated by the listener), not the payload itself.
+            // The user id comes from the command body: the service token carries no user id
+            // and does not
+            // sign the body, so the sender is trusted (authenticated by the listener), not
+            // the payload itself.
             wallet = command.walletId() == null
                     ? walletService.getByUserId(command.userId())
                     : walletService.getById(command.walletId());
@@ -84,7 +97,7 @@ public class WalletMovementProcessor {
     }
 
     private static WalletMovementResult failed(WalletMovementCommand command, String code, RuntimeException failure,
-                                               WalletResponse wallet, WalletResponse counterparty) {
+            WalletResponse wallet, WalletResponse counterparty) {
         return WalletMovementResult.failed(command.reference(), code, failure.getMessage(),
                 snapshot(wallet), snapshot(counterparty));
     }

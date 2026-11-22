@@ -21,7 +21,8 @@ import jakarta.validation.constraints.NotBlank;
  *                         user token that happens to carry the same audience would pass the signature checks
  * @param queueGracePeriod how long after its expiry a token is still accepted. A command can wait in the queue
  *                         while the consumer is down; the token it carries is then older than its lifespan.
- *                         Defaults to 24 hours
+ *                         It is also the replay window of a token read from the broker, so keep it as short
+ *                         as the longest outage you want to ride out. Defaults to 1 hour
  */
 @Validated
 @ConfigurationProperties(prefix = "koba-pay.service-token")
@@ -35,7 +36,7 @@ public record ServiceTokenProperties(
 
     public ServiceTokenProperties {
         if (queueGracePeriod == null) {
-            queueGracePeriod = Duration.ofHours(24);
+            queueGracePeriod = Duration.ofHours(1);
         }
     }
 

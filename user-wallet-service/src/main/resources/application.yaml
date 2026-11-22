@@ -6,6 +6,9 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
+    connection-timeout: 5s
+    channel-rpc-timeout: 10s
   config:
     import:
       - "optional:file:.env[.properties]"
@@ -19,7 +22,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -49,8 +52,9 @@ springdoc:
 logging:
   level:
     root: INFO
-    org.springframework.security: DEBUG
-    ci.architectjuniors.kobapay.userwallet: DEBUG
+    # Verbose logs slow a small machine down (Docker writes every line to disk): raise them only to debug
+    org.springframework.security: ${SECURITY_LOG_LEVEL:INFO}
+    ci.architectjuniors.kobapay.userwallet: ${APP_LOG_LEVEL:INFO}
 
 koba-pay:
   api:
@@ -73,7 +77,8 @@ koba-pay:
     # Keycloak client that must have obtained the token (azp claim): a user token is rejected even if its audience matches.
     authorized-party: transaction-management-service
     # A command may wait in the queue while this service is down: its token is accepted this long after its expiry.
-    queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:24h}
+    # This is also the replay window of a token read from the broker: keep it as short as you can.
+    queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:1h}
   keycloak:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
     timeout: 20s
@@ -101,3 +106,8 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     instance-id: ${spring.application.name}:${server.port:8080}
+    # Register the IP (not the container hostname) and heartbeat fast: a dead instance leaves the registry in
+    # ~15 s instead of 90 s, during which the gateway keeps routing to it and answers 504
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15

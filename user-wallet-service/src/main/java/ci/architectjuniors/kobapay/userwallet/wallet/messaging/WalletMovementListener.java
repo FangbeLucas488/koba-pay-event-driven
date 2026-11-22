@@ -22,6 +22,13 @@ import ci.architectjuniors.kobapay.userwallet.service.keycloak.MessagingTokenCli
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Entry point of the wallet movement commands. The service token proves WHO
+ * sent the command and what it is
+ * allowed to do; it does not sign the body. What is read from the body is
+ * therefore checked again downstream
+ * (amount in {@code WalletServiceImpl}, idempotency by reference).
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -34,14 +41,20 @@ public class WalletMovementListener {
 
     @RabbitListener(queues = RabbitMqConfiguration.MOVEMENT_COMMAND_QUEUE)
     public void handle(WalletMovementCommand command) {
-        // 1. Inter-service authentication: signature, issuer, audience, authorized party and expiry
+        // 1. Inter-service authentication: signature, issuer, audience, authorized
+        // party and expiry
         ServiceToken token = authenticate(command);
+        if (command.reference() == null || command.direction() == null) {
+            // Such a command can never succeed: drop it instead of requeueing it forever
+            throw reject("malformed command", command);
+        }
 
-        // 2. Apply the movement; the scopes are checked by @PreAuthorize in the processor
+        // 2. Apply the movement; the scopes are checked by @PreAuthorize in the
+        // processor
         WalletMovementResult result = executeAs(token, command);
 
-        log.info("Movement {} processed for wallet {} : {}", command.reference(),
-                command.walletId(), result.succeeded() ? "SUCCESS" : result.failureCode());
+        log.info("Movement {} processed: {}", command.reference(),
+                result.succeeded() ? "SUCCESS" : result.failureCode());
         rabbitTemplate.convertAndSend(
                 RabbitMqConfiguration.EXCHANGE,
                 RabbitMqConfiguration.MOVEMENT_RESULT_ROUTING_KEY,
@@ -49,8 +62,10 @@ public class WalletMovementListener {
     }
 
     /**
-     * Runs the movement with the scopes of the service token as {@code SCOPE_xxx} authorities, the same naming
-     * as the HTTP routes. A missing scope drops the command instead of requeueing it.
+     * Runs the movement with the scopes of the service token as {@code SCOPE_xxx}
+     * authorities, the same naming
+     * as the HTTP routes. A missing scope drops the command instead of requeueing
+     * it.
      */
     private WalletMovementResult executeAs(ServiceToken token, WalletMovementCommand command) {
         List<SimpleGrantedAuthority> authorities = token.scopes().stream()
@@ -75,8 +90,10 @@ public class WalletMovementListener {
     }
 
     /**
-     * Validates the service token of the command. An invalid or missing token is dropped, not requeued: a forged
-     * message must not loop forever. A failure to reach Keycloak (keys not downloaded yet) is not a bad token, so it
+     * Validates the service token of the command. An invalid or missing token is
+     * dropped, not requeued: a forged
+     * message must not loop forever. A failure to reach Keycloak (keys not
+     * downloaded yet) is not a bad token, so it
      * propagates and the command is redelivered.
      */
     private ServiceToken authenticate(WalletMovementCommand command) {

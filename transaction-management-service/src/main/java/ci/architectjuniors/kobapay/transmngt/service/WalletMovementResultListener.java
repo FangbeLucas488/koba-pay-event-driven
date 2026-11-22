@@ -29,12 +29,17 @@ public class WalletMovementResultListener {
         if (!token.hasScope(REQUIRED_SCOPE)) {
             throw reject("missing scope " + REQUIRED_SCOPE, result);
         }
+        if (result.reference() == null) {
+            throw reject("malformed result", result);
+        }
         resultHandler.handle(result);
     }
 
     /**
-     * An invalid or missing token is dropped, not requeued: a forged message must not loop forever. A failure to
-     * reach Keycloak (keys not downloaded yet) is not a bad token, so it propagates and the result is redelivered.
+     * An invalid or missing token is dropped, not requeued: a forged message must
+     * not loop forever. A failure to
+     * reach Keycloak (keys not downloaded yet) is not a bad token, so it propagates
+     * and the result is redelivered.
      */
     private ServiceToken authenticate(WalletMovementResult result) {
         String serviceToken = result.serviceToken();
