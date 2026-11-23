@@ -29,8 +29,6 @@ services:
     container_name: kobapay-discovery-server
     restart: unless-stopped
     environment:
-      # Modest memory: keep room for the rest of the stack
-      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
       EUREKA_INSTANCE_HOSTNAME: kobapay-discovery-server
     ports:
       - "${DISCOVERY_PORT:-8761}:8761"
@@ -61,8 +59,6 @@ services:
       # Still lets containers reach Keycloak through http://keycloak:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
-      # Modest memory: Keycloak is the heaviest container of the stack
-      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx768m"
       # Substituted in kobapay-realm.json (${...} placeholders)
       KOBAPAY_AUTH_CLIENT_SECRET: ${KOBAPAY_AUTH_CLIENT_SECRET:?KOBAPAY_AUTH_CLIENT_SECRET must be set in .env}
       USER_WALLET_ADMIN_CLIENT_SECRET: ${USER_WALLET_ADMIN_CLIENT_SECRET:?USER_WALLET_ADMIN_CLIENT_SECRET must be set in .env}
@@ -221,8 +217,6 @@ services:
       keycloak:
         condition: service_healthy
     environment:
-      # Modest memory: the gateway is light, keep room for the rest of the stack
-      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
       EUREKA_URL: http://kobapay-discovery-server:8761/eureka
       # Keycloak, for POST /identity-service/token: the base URL is how this container reaches it
       KEYCLOAK_BASE_URL: http://keycloak:8080
