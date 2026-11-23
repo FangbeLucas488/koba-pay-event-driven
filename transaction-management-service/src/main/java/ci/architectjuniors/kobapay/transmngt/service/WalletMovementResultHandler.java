@@ -26,11 +26,16 @@ public class WalletMovementResultHandler {
     public void handle(WalletMovementResult result) {
         Optional<TransactionEntity> matching = transactionRepository.findByReference(result.reference());
         if (matching.isEmpty()) {
-            log.warn("Résultat RabbitMQ ignoré : transaction {} introuvable", result.reference());
+            log.warn("RabbitMQ result ignored: transaction {} not found", result.reference());
             return;
         }
 
         TransactionEntity leg = matching.get();
+        if (contradictsFinalStatus(leg, result)) {
+            log.error("RECONCILIATION REQUIRED: result of {} (succeeded={}) contradicts the final status {}; ignored",
+                    leg.getReference(), result.succeeded(), leg.getStatus());
+            return;
+        }
         if (result.succeeded() && result.balanceAfter() == null) {
             handleTransferResolution(leg, result);
             return;
@@ -65,13 +70,13 @@ public class WalletMovementResultHandler {
                 || result.wallet() == null
                 || result.counterparty() == null) {
             throw new IllegalStateException(
-                    "Résolution de portefeuille invalide pour la transaction " + leg.getReference());
+                    "Invalid wallet resolution for transaction " + leg.getReference());
         }
 
         recorder.resolveTransfer(leg.getTransferReference(), result.wallet(), result.counterparty());
         TransactionEntity resolvedDebit = transactionRepository.findByReference(leg.getReference())
                 .orElseThrow(() -> new IllegalStateException(
-                        "Transaction " + leg.getReference() + " introuvable après résolution"));
+                        "Transaction " + leg.getReference() + " not found after resolution"));
         movementPublisher.publish(resolvedDebit);
     }
 
@@ -143,7 +148,7 @@ public class WalletMovementResultHandler {
     private void handleCompensationResult(TransactionEntity compensation, WalletMovementResult result) {
         if (!result.succeeded()) {
             log.error(
-                    "RÉCONCILIATION REQUISE : compensation {} refusée ({}); la transaction reste PENDING",
+                    "RECONCILIATION REQUIRED: compensation {} rejected ({}); the transaction remains PENDING",
                     compensation.getReference(),
                     failureReason(result));
             return;
@@ -161,7 +166,7 @@ public class WalletMovementResultHandler {
             withdrawal.ifPresent(leg -> recorder.markReversed(leg.getId()));
             recorder.releaseFailedReversal(
                     compensation.getReversalOfTransferReference(),
-                    "Annulation compensée après échec du remboursement");
+                    "Reversal compensated after refund failure");
         } else {
             withdrawal.ifPresent(leg -> recorder.markReversed(leg.getId()));
         }
@@ -173,6 +178,25 @@ public class WalletMovementResultHandler {
                 .findFirst();
     }
 
+    /**
+     * A final status is never overwritten by a contradicting result: a redelivered
+     * or forged message could
+     * otherwise turn a FAILED leg into SUCCESS (and trigger the next leg of a
+     * transfer) or the opposite.
+     * A repeated result in the same direction is still processed, so a crash
+     * between two steps heals itself.
+     * Resolution results (success without balance) never end a leg and are not
+     * concerned.
+     */
+    private static boolean contradictsFinalStatus(TransactionEntity leg, WalletMovementResult result) {
+        boolean resolution = result.succeeded() && result.balanceAfter() == null;
+        if (resolution) {
+            return false;
+        }
+        return (leg.getStatus() == TransactionStatus.SUCCESS && !result.succeeded())
+                || (leg.getStatus() == TransactionStatus.FAILED && result.succeeded());
+    }
+
     private static boolean isCompensation(TransactionEntity leg) {
         return leg.getTransferReference() == null && leg.getReversalOfTransferReference() != null;
     }
@@ -182,7 +206,7 @@ public class WalletMovementResultHandler {
                 ? result.failureMessage()
                 : result.failureCode() + ": " + result.failureMessage();
         if (reason == null || reason.isBlank()) {
-            return "Le mouvement du portefeuille a échoué";
+            return "Wallet movement failed";
         }
         return reason.length() <= 255 ? reason : reason.substring(0, 255);
     }

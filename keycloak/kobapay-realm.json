@@ -85,6 +85,12 @@
             "can-reverse-transfer"
           ]
         }
+      },
+      {
+        "name": "service-wallet-result",
+        "description": "Held only by the service account of user-wallet-service (publishes wallet movement results)",
+        "composite": false,
+        "clientRole": false
       }
     ],
     "client": {}
@@ -280,6 +286,24 @@
       }
     },
     {
+      "name": "command:publish",
+      "description": "Service scope: publish wallet movement commands to RabbitMQ (transaction-management-service only)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "command:consume",
+      "description": "Service scope: consume wallet movement commands from RabbitMQ (user-wallet-service only)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "kobapay-claims",
       "description": "KobaPay identity claims (user_id, phone_number) and audiences",
       "protocol": "openid-connect",
@@ -343,6 +367,15 @@
           }
         }
       ]
+    },
+    {
+      "name": "result:publish",
+      "description": "Publish wallet movement results to transaction-management-service",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clients": [
@@ -418,7 +451,33 @@
         "roles",
         "kobapay-claims",
         "wallet:credit",
-        "wallet:debit"
+        "wallet:debit",
+        "command:publish",
+        "command:consume"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "user-wallet-service",
+      "name": "user-wallet-service: publishes wallet movement results to transaction-management-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${USER_WALLET_SERVICE_CLIENT_SECRET}",
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kobapay-claims",
+        "result:publish"
       ],
       "optionalClientScopes": []
     }
@@ -474,10 +533,30 @@
       ]
     },
     {
+      "clientScope": "command:publish",
+      "roles": [
+        "service-wallet-credit",
+        "service-wallet-debit"
+      ]
+    },
+    {
+      "clientScope": "command:consume",
+      "roles": [
+        "service-wallet-credit",
+        "service-wallet-debit"
+      ]
+    },
+    {
       "client": "kobapay-auth",
       "roles": [
         "USER",
         "ADMIN"
+      ]
+    },
+    {
+      "clientScope": "result:publish",
+      "roles": [
+        "service-wallet-result"
       ]
     }
   ],
@@ -502,6 +581,14 @@
       "realmRoles": [
         "service-wallet-credit",
         "service-wallet-debit"
+      ]
+    },
+    {
+      "username": "service-account-user-wallet-service",
+      "enabled": true,
+      "serviceAccountClientId": "user-wallet-service",
+      "realmRoles": [
+        "service-wallet-result"
       ]
     }
   ],

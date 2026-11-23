@@ -10,19 +10,18 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import ci.architectjuniors.kobapay.gateway.configuration.KeycloakIdentityProperties;
+import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
 /** Calls the token endpoint of Keycloak on behalf of the front-end. */
 @Component
+@RequiredArgsConstructor
 public class KeycloakIdentityClient {
 
-    private final WebClient webClient;
+    // Built in KeycloakIdentityConfig: base URL and timeouts of the calls to
+    // Keycloak
+    private final WebClient keycloakIdentityWebClient;
     private final KeycloakIdentityProperties properties;
-
-    public KeycloakIdentityClient(WebClient.Builder webClientBuilder, KeycloakIdentityProperties properties) {
-        this.webClient = webClientBuilder.baseUrl(properties.baseUrl()).build();
-        this.properties = properties;
-    }
 
     /**
      * Sends a grant to Keycloak after adding the client credentials, which only the
@@ -37,7 +36,7 @@ public class KeycloakIdentityClient {
         keycloakForm.add("client_id", properties.clientId());
         keycloakForm.add("client_secret", properties.clientSecret());
 
-        return webClient.post()
+        return keycloakIdentityWebClient.post()
                 .uri(properties.tokenPath())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(BodyInserters.fromFormData(keycloakForm))

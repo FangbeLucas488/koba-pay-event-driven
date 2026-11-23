@@ -6,6 +6,9 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
+    connection-timeout: 5s
+    channel-rpc-timeout: 10s
   config:
     import:
       - "optional:file:.env[.properties]"
@@ -20,7 +23,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -53,6 +56,23 @@ koba-pay:
     issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: transaction-management-service
+  service-token:
+    # Validation of the inter-service JWT of wallet movement results (user-wallet-service -> transaction-management-service).
+    issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
+    jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+    audience: user-wallet-service
+    # Keycloak client that must have obtained the token (azp claim): a user token is rejected even if its audience matches.
+    authorized-party: user-wallet-service
+    # A result may wait in the queue while this service is down: its token is accepted this long after its expiry.
+    # This is also the replay window of a token read from the broker: keep it as short as you can.
+    queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:1h}
+  keycloak:
+    service-client:
+      # Keycloak token endpoint (client_credentials grant) used to obtain the inter-service service JWT.
+      token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
+      client-id: transaction-management-service
+      client-secret: ${TRANSACTION_CLIENT_SECRET}
+      timeout: 10s
 springdoc:
   api-docs:
     enabled: true
@@ -62,7 +82,8 @@ springdoc:
 logging:
   level:
     root: INFO
-    ci.architectjuniors.kobapay.transmngt: DEBUG
+    # Verbose logs slow a small machine down (Docker writes every line to disk): raise it only to debug
+    ci.architectjuniors.kobapay.transmngt: ${APP_LOG_LEVEL:INFO}
 
 eureka:
   client:
@@ -70,3 +91,8 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     instance-id: ${spring.application.name}:${server.port:8081}
+    # Register the IP (not the container hostname) and heartbeat fast: a dead instance leaves the registry in
+    # ~15 s instead of 90 s, during which the gateway keeps routing to it and answers 504
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15

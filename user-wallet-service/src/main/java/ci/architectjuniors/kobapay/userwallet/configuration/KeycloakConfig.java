@@ -7,12 +7,13 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import ci.architectjuniors.kobapay.userwallet.configuration.properties.KeycloakProperties;
+import ci.architectjuniors.kobapay.userwallet.configuration.properties.ServiceClientProperties;
 import io.netty.channel.ChannelOption;
 import reactor.netty.http.client.HttpClient;
 
 /** WebClient used to call Keycloak (token endpoint and Admin REST API). */
 @Configuration
-@EnableConfigurationProperties(KeycloakProperties.class)
+@EnableConfigurationProperties({ KeycloakProperties.class, ServiceClientProperties.class })
 public class KeycloakConfig {
 
     @Bean

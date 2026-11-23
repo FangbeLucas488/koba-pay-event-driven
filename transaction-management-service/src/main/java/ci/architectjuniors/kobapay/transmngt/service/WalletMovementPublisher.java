@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 public class WalletMovementPublisher {
 
     private final RabbitTemplate rabbitTemplate;
+    private final ServiceTokenClient serviceTokenClient;
 
     public void publish(TransactionEntity transaction) {
         WalletMovementDirection direction = switch (transaction.getType()) {
@@ -28,18 +29,18 @@ public class WalletMovementPublisher {
     }
 
     private void send(TransactionEntity transaction, WalletMovementDirection direction) {
+        WalletMovementCommand command = new WalletMovementCommand(
+                transaction.getReference(),
+                transaction.getWalletId(),
+                transaction.getUserId(),
+                direction,
+                transaction.getAmount(),
+                transferRecipientPhone(transaction, direction));
+
         rabbitTemplate.convertAndSend(
                 RabbitMqConfiguration.EXCHANGE,
                 RabbitMqConfiguration.MOVEMENT_COMMAND_ROUTING_KEY,
-                new WalletMovementCommand(
-                        transaction.getReference(),
-                        transaction.getWalletId(),
-                        transaction.getUserId(),
-                        direction,
-                        transaction.getAmount(),
-                        transferRecipientPhone(transaction, direction)
-                )
-        );
+                command.withServiceToken(serviceTokenClient.serviceToken()));
     }
 
     private static String transferRecipientPhone(TransactionEntity transaction, WalletMovementDirection direction) {
