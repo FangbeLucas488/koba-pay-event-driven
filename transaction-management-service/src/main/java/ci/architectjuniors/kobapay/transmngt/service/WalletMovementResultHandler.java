@@ -8,11 +8,18 @@ import ci.architectjuniors.kobapay.transmngt.repository.TransactionRepository;
 import ci.architectjuniors.kobapay.transmngt.service.transaction.TransactionRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Applies the outcome of a wallet movement to the transactions. The caller must hold the {@code result:publish}
+ * scope: it is checked against the {@code SecurityContext} that {@link WalletMovementResultListener} fills from
+ * the validated JWT of the message. This must stay a separate bean, because {@code @PreAuthorize} works through a
+ * proxy.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -23,6 +30,7 @@ public class WalletMovementResultHandler {
     private final WalletMovementPublisher movementPublisher;
     private final LegCompensator compensator;
 
+    @PreAuthorize("hasAuthority('SCOPE_result:publish')")
     public void handle(WalletMovementResult result) {
         Optional<TransactionEntity> matching = transactionRepository.findByReference(result.reference());
         if (matching.isEmpty()) {

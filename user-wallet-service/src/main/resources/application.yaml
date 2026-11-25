@@ -9,8 +9,20 @@ spring:
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
     channel-rpc-timeout: 10s
-    # The broker confirms (ack) or refuses (nack) each published message: needed to detect a full queue
-    publisher-confirm-type: correlated
+  security:
+    oauth2:
+      client:
+        # This service authenticates itself against Keycloak (client_credentials grant) to obtain the JWT it sends
+        # with its RabbitMQ messages. No scope is requested: Keycloak grants the default scopes of the client.
+        registration:
+          keycloak-service:
+            provider: keycloak
+            client-id: user-wallet-service
+            client-secret: ${USER_WALLET_SERVICE_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
   config:
     import:
       - "optional:file:.env[.properties]"
@@ -59,13 +71,6 @@ logging:
     ci.architectjuniors.kobapay.userwallet: ${APP_LOG_LEVEL:INFO}
 
 koba-pay:
-  messaging:
-    # Publication of the wallet movement results when the result queue is full
-    max-attempts: 10
-    retry-delay: 500ms
-    confirm-timeout: 5s
-    # ISO-8601: how often the dead letter queue is replayed into the result queue
-    replay-interval: PT5S
   api:
     title: Koba-Pay User Wallet Service API
     description: Users, authentication, roles and wallets of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
@@ -78,7 +83,8 @@ koba-pay:
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: user-wallet-service
   service-token:
-    # Validation of the inter-service JWT authentication (transaction-management-service -> user-wallet-service).
+    # OAuth2 validation of the JWT carried by the Authorization header of the wallet movement commands
+    # (transaction-management-service -> user-wallet-service).
     # The expected audience is the name of the emitting service.
     issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
@@ -98,11 +104,6 @@ koba-pay:
     # Service account that creates, updates and deletes the users in Keycloak
     admin-client-id: user-wallet-service-admin
     admin-client-secret: ${USER_WALLET_ADMIN_CLIENT_SECRET}
-    service-client:
-      # Client credentials of this service: its token is attached to every wallet movement result sent to transaction-management-service.
-      token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
-      client-id: user-wallet-service
-      client-secret: ${USER_WALLET_SERVICE_CLIENT_SECRET}
   bootstrap-admin:
     # First administrator, created at startup when the email is set (see keycloak/README.md). Leave empty to disable.
     email: ${BOOTSTRAP_ADMIN_EMAIL:}

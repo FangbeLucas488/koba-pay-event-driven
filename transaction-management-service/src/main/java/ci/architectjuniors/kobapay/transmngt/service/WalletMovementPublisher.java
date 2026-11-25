@@ -1,25 +1,29 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.stereotype.Component;
+
 import ci.architectjuniors.kobapay.common.event.WalletMovementCommand;
 import ci.architectjuniors.kobapay.common.event.WalletMovementDirection;
-import ci.architectjuniors.kobapay.transmngt.configuration.properties.MessagingProperties;
-import ci.architectjuniors.kobapay.transmngt.configuration.RabbitMqConfiguration;
+import ci.architectjuniors.kobapay.common.messaging.BearerTokenPostProcessor;
+import ci.architectjuniors.kobapay.common.messaging.MessagingTopology;
+import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.stereotype.Component;
 
+/**
+ * Publishes the wallet movement commands. The JWT granted to this service by Keycloak travels in the
+ * {@code Authorization} header of the message, never in the command itself.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class WalletMovementPublisher {
 
     private final RabbitTemplate rabbitTemplate;
-    private final ServiceTokenClient serviceTokenClient;
-    private final ConfirmedCommandSender commandSender;
-    private final MessagingProperties properties;
+    private final ServiceTokenProvider serviceTokenProvider;
 
     public void publish(TransactionEntity transaction) {
         WalletMovementDirection direction = switch (transaction.getType()) {
@@ -41,51 +45,12 @@ public class WalletMovementPublisher {
                 direction,
                 transaction.getAmount(),
                 transferRecipientPhone(transaction, direction));
-        if (!publishWithRetry(command)) {
-            parkInDeadLetterQueue(command);
-        }
-    }
-
-    /**
-     * Tries up to {@code maxAttempts} times to get the command accepted by the main
-     * queue.
-     */
-    private boolean publishWithRetry(WalletMovementCommand command) {
-        WalletMovementCommand signed = command.withServiceToken(serviceTokenClient.serviceToken());
-        for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            if (commandSender.trySend(signed)) {
-                return true;
-            }
-            log.warn("Command {} refused by the main queue (attempt {}/{})",
-                    command.reference(), attempt, properties.maxAttempts());
-            if (attempt < properties.maxAttempts() && !pauseBeforeNextAttempt()) {
-                return false;
-            }
-        }
-        return false;
-    }
-
-    private boolean pauseBeforeNextAttempt() {
-        try {
-            Thread.sleep(properties.retryDelay().toMillis());
-            return true;
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-    }
-
-    /**
-     * The main queue stayed saturated: the command waits in the dead letter queue
-     * until
-     * {@link WalletCommandDeadLetterReplayer} can put it back. It is parked WITHOUT
-     * its service token (a fresh
-     * one is issued at replay time, the old one would be expired by then).
-     */
-    private void parkInDeadLetterQueue(WalletMovementCommand command) {
-        rabbitTemplate.convertAndSend(RabbitMqConfiguration.MOVEMENT_COMMAND_DEAD_LETTER_QUEUE, command);
-        log.error("Command {} moved to the dead letter queue after {} refused attempts",
-                command.reference(), properties.maxAttempts());
+        rabbitTemplate.convertAndSend(
+                MessagingTopology.EVENTS_EXCHANGE,
+                MessagingTopology.MOVEMENT_COMMAND_ROUTING_KEY,
+                command,
+                new BearerTokenPostProcessor(serviceTokenProvider.serviceToken()));
+        log.debug("Command {} published ({})", command.reference(), direction);
     }
 
     private static String transferRecipientPhone(TransactionEntity transaction, WalletMovementDirection direction) {

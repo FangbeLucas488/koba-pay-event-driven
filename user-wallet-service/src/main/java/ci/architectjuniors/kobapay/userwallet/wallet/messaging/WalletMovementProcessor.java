@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
  * Applies a wallet movement command. The scopes are checked by
  * {@code @PreAuthorize} against the
  * {@code SecurityContext} that {@link WalletMovementListener} fills from the
- * validated service token.
+ * validated JWT of the {@code Authorization} header.
  *
  * <p>
  * Scopes required from the sender (granted by Keycloak to the

@@ -4,12 +4,12 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * Wallet movement command sent by {@code transaction-management-service} to
- * {@code user-wallet-service} via RabbitMQ.
+ * Wallet movement command sent by {@code transaction-management-service} to {@code user-wallet-service} through
+ * RabbitMQ.
  *
- * <p>The {@code serviceToken} field contains the inter-service authentication JWT issued by Keycloak
- * (client_credentials grant). The consuming service validates this JWT (signature, issuer, audience,
- * scopes) before executing any business logic, preventing an attacker from injecting fake messages.
+ * <p>This is a pure business object. The inter-service JWT that authenticates the sender is NOT part of it: it
+ * travels in the {@code Authorization} header of the message (see {@code BearerTokenPostProcessor}) and is validated
+ * by the consumer before this command is looked at.
  */
 public record WalletMovementCommand(
         UUID reference,
@@ -17,30 +17,11 @@ public record WalletMovementCommand(
         Long userId,
         WalletMovementDirection direction,
         BigDecimal amount,
-        String counterpartyPhoneNumber,
-        String serviceToken
+        String counterpartyPhoneNumber
 ) {
+
     public WalletMovementCommand(UUID reference, Long walletId, WalletMovementDirection direction,
                                  BigDecimal amount) {
-        this(reference, walletId, null, direction, amount, null, null);
-    }
-
-    public WalletMovementCommand(UUID reference, Long walletId, Long userId,
-                                 WalletMovementDirection direction, BigDecimal amount,
-                                 String counterpartyPhoneNumber) {
-        this(reference, walletId, userId, direction, amount, counterpartyPhoneNumber, null);
-    }
-
-    /** Returns a copy of this command carrying the inter-service token. */
-    public WalletMovementCommand withServiceToken(String token) {
-        return new WalletMovementCommand(reference, walletId, userId, direction, amount,
-                counterpartyPhoneNumber, token);
-    }
-
-    /** Never print the bearer token in logs. */
-    @Override
-    public String toString() {
-        return "WalletMovementCommand[reference=" + reference + ", walletId=" + walletId + ", userId=" + userId
-                + ", direction=" + direction + ", amount=" + amount + "]";
+        this(reference, walletId, null, direction, amount, null);
     }
 }

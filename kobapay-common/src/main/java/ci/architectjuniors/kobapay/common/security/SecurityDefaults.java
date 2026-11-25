@@ -5,20 +5,21 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 /**
  * Security baseline shared by every KobaPay service: stateless, OAuth2 resource server validating the
  * Keycloak access tokens, JSON 401/403. Each service still declares its own route rules after calling
  * {@link #baseline}.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class SecurityDefaults {
 
     /** Technical endpoints that stay reachable without a token (probes and API docs). */
     public static final String[] TECHNICAL_PATHS = {
             "/error", "/actuator/health/**", "/actuator/info",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
-
-    private SecurityDefaults() {
-    }
 
     public static HttpSecurity baseline(HttpSecurity http, KeycloakJwtAuthenticationConverter converter,
             SecurityErrorHandler errors) throws Exception {

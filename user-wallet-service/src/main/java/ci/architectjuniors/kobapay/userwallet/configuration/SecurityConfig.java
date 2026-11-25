@@ -2,9 +2,10 @@ package ci.architectjuniors.kobapay.userwallet.configuration;
 
 import ci.architectjuniors.kobapay.common.security.KeycloakJwtAuthenticationConverter;
 import ci.architectjuniors.kobapay.common.security.SecurityDefaults;
+import ci.architectjuniors.kobapay.common.security.MessageAuthenticator;
 import ci.architectjuniors.kobapay.common.security.SecurityErrorHandler;
 import ci.architectjuniors.kobapay.common.security.ServiceTokenProperties;
-import ci.architectjuniors.kobapay.common.security.ServiceTokenValidator;
+import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -61,11 +63,22 @@ public class SecurityConfig {
     }
 
     /**
-     * Validator of the inter-service tokens (transaction-management-service -> user-wallet-service). Its decoder is
-     * kept private on purpose: a second {@code JwtDecoder} bean would replace the one that validates user tokens.
+     * OAuth2 authentication of the messages sent by transaction-management-service (wallet movement commands). The
+     * JWT is read from the {@code Authorization} header and validated by Spring Security; its decoder is kept private
+     * on purpose: a second {@code JwtDecoder} bean would replace the one that validates user tokens.
      */
     @Bean
-    ServiceTokenValidator serviceTokenValidator(ServiceTokenProperties properties) {
-        return ServiceTokenValidator.fromProperties(properties);
+    MessageAuthenticator messageAuthenticator(ServiceTokenProperties properties,
+                                              KeycloakJwtAuthenticationConverter converter) {
+        return MessageAuthenticator.fromProperties(properties, converter);
+    }
+
+    /**
+     * JWT sent with the wallet movement results. The Keycloak client registration
+     * ({@code spring.security.oauth2.client.registration.keycloak-service}) authenticates this service.
+     */
+    @Bean
+    ServiceTokenProvider serviceTokenProvider(ClientRegistrationRepository registrations) {
+        return ServiceTokenProvider.create(registrations, "keycloak-service");
     }
 }
