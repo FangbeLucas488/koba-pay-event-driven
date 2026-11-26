@@ -2,6 +2,7 @@ package ci.architectjuniors.kobapay.transmngt.service.transaction;
 
 import ci.architectjuniors.kobapay.common.dto.PageResponse;
 import ci.architectjuniors.kobapay.common.exception.BusinessRuleException;
+import ci.architectjuniors.kobapay.common.exception.MessagingUnavailableException;
 import ci.architectjuniors.kobapay.common.exception.ResourceNotFoundException;
 import ci.architectjuniors.kobapay.transmngt.model.dto.MyTransactionRequest;
 import ci.architectjuniors.kobapay.transmngt.model.dto.TransactionCreateRequest;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class TransactionServiceImpl implements TransactionService {
 
     private static final String RESOURCE = "Transaction";
+    private static final String FAILURE_MESSAGING_UNAVAILABLE = "Messaging unavailable: the movement was not sent";
 
     private final TransactionRepository transactionRepository;
     private final TransactionRecorder recorder;
@@ -38,7 +40,7 @@ public class TransactionServiceImpl implements TransactionService {
         TransactionEntity pending = recorder.open(
                 LegDraft.regular(request.walletId(), null, request.type(),
                         request.amount(), request.description()));
-        movementPublisher.publish(pending);
+        publishOrFail(pending);
         return mapper.toResponse(pending);
     }
 
@@ -46,7 +48,7 @@ public class TransactionServiceImpl implements TransactionService {
     public TransactionResponse createForUser(Long userId, MyTransactionRequest request) {
         TransactionEntity pending = recorder.open(
                 LegDraft.regular(null, userId, request.type(), request.amount(), request.description()));
-        movementPublisher.publish(pending);
+        publishOrFail(pending);
         return mapper.toResponse(pending);
     }
 
@@ -105,6 +107,19 @@ public class TransactionServiceImpl implements TransactionService {
                     "Une transaction aboutie (SUCCESS) est immuable et ne peut pas être supprimée");
         }
         transactionRepository.delete(transaction);
+    }
+
+    /**
+     * Publishes the command of a freshly recorded transaction. When the broker or Keycloak is down the command never
+     * left: the transaction is failed instead of staying PENDING forever, and the caller gets a 503.
+     */
+    private void publishOrFail(TransactionEntity pending) {
+        try {
+            movementPublisher.publish(pending);
+        } catch (MessagingUnavailableException unavailable) {
+            recorder.markFailed(pending.getId(), FAILURE_MESSAGING_UNAVAILABLE);
+            throw unavailable;
+        }
     }
 
     private TransactionEntity findOrThrow(Long id) {
