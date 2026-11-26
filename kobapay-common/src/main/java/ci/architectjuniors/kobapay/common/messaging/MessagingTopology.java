@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
  * ({@code x-dead-letter-exchange} / {@code x-dead-letter-routing-key} queue arguments). The application never limits
  * the size of a queue: the maximum length is a RabbitMQ <b>policy</b> created from the management console. When a
  * main queue overflows, or when a consumer rejects a message without requeueing it, RabbitMQ moves the message to the
- * DLQ by itself.
+ * DLQ by itself. Once the main queue has been drained, {@link DeadLetterReplayer} moves the overflowed messages back.
  *
  * <p>Both services declare the same topology from {@link #declarables()}. Declaring a queue twice is only legal when
  * the arguments are identical, so the arguments must never be written anywhere else.
@@ -81,6 +81,18 @@ public final class MessagingTopology {
                 resultQueue, resultDeadLetterQueue,
                 commandBinding, resultBinding,
                 commandDeadLetterBinding, resultDeadLetterBinding);
+    }
+
+    /** Retry route of the commands: replayed by transaction-management-service, the sender, towards the command queue. */
+    public static DeadLetterRoute commandRetryRoute() {
+        return new DeadLetterRoute(MOVEMENT_COMMAND_QUEUE, MOVEMENT_COMMAND_DEAD_LETTER_QUEUE,
+                EVENTS_EXCHANGE, MOVEMENT_COMMAND_ROUTING_KEY);
+    }
+
+    /** Retry route of the results: replayed by user-wallet-service, the sender, towards the result queue. */
+    public static DeadLetterRoute resultRetryRoute() {
+        return new DeadLetterRoute(MOVEMENT_RESULT_QUEUE, MOVEMENT_RESULT_DEAD_LETTER_QUEUE,
+                EVENTS_EXCHANGE, MOVEMENT_RESULT_ROUTING_KEY);
     }
 
     /** Durable queue whose dead letters (overflow, rejected messages) go to the given dead letter routing key. */

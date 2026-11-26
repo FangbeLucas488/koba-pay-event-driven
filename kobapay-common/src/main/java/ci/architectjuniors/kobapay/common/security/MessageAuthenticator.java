@@ -14,6 +14,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
@@ -66,20 +68,38 @@ public class MessageAuthenticator {
      * @param converter turns the validated JWT into an {@code Authentication} (scopes become {@code SCOPE_xxx})
      */
     public static MessageAuthenticator fromProperties(ServiceTokenProperties properties,
-            Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+                                                      Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+        return of(decoder(properties, new JwtTimestampValidator(properties.queueGracePeriod())), converter);
+    }
+
+    /**
+     * Same checks as {@link #fromProperties} (signature, issuer, audience, authorized party) EXCEPT the expiry.
+     *
+     * <p>Only for the dead letter retry: a message that waited in a dead letter queue carries a token that has
+     * expired. The retry proves the message really comes from this service (everything but the age of the token),
+     * then replaces the token by a fresh one. The consumers never use this authenticator.
+     */
+    public static MessageAuthenticator fromPropertiesIgnoringExpiry(ServiceTokenProperties properties,
+                                                                    Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+        OAuth2TokenValidator<Jwt> acceptAnyAge = jwt -> OAuth2TokenValidatorResult.success();
+        return of(decoder(properties, acceptAnyAge), converter);
+    }
+
+    private static NimbusJwtDecoder decoder(ServiceTokenProperties properties,
+                                            OAuth2TokenValidator<Jwt> timestampValidator) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(properties.resolvedJwkSetUri()).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
-                new JwtTimestampValidator(properties.queueGracePeriod()),
+                timestampValidator,
                 new JwtIssuerValidator(properties.issuer()),
                 new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
                         audience -> audience != null && audience.contains(properties.audience())),
                 new JwtClaimValidator<String>(AUTHORIZED_PARTY_CLAIM, properties.authorizedParty()::equals)));
-        return of(decoder, converter);
+        return decoder;
     }
 
     /** Builds an authenticator around any decoder (used by {@link #fromProperties} and by the tests). */
     public static MessageAuthenticator of(JwtDecoder decoder,
-            Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+                                          Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
         JwtAuthenticationProvider provider = new JwtAuthenticationProvider(decoder);
         provider.setJwtAuthenticationConverter(converter);
         return new MessageAuthenticator(new ProviderManager(provider));
