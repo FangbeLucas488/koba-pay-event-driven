@@ -9,8 +9,20 @@ spring:
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
     channel-rpc-timeout: 10s
-    # The broker confirms (ack) or refuses (nack) each published message: needed to detect a full queue
-    publisher-confirm-type: correlated
+  security:
+    oauth2:
+      client:
+        # This service authenticates itself against Keycloak (client_credentials grant) to obtain the JWT it sends
+        # with its RabbitMQ messages. No scope is requested: Keycloak grants the default scopes of the client.
+        registration:
+          keycloak-service:
+            provider: keycloak
+            client-id: transaction-management-service
+            client-secret: ${TRANSACTION_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
   config:
     import:
       - "optional:file:.env[.properties]"
@@ -47,13 +59,6 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
 koba-pay:
-  messaging:
-    # Publication of the wallet movement commands when the main queue is full
-    max-attempts: 10
-    retry-delay: 500ms
-    confirm-timeout: 5s
-    # ISO-8601: how often the dead letter queue is replayed into the main queue
-    replay-interval: PT5S
   api:
     title: Koba-Pay Transaction Management Service API
     description: Transactions and transfers of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
@@ -66,7 +71,8 @@ koba-pay:
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: transaction-management-service
   service-token:
-    # Validation of the inter-service JWT of wallet movement results (user-wallet-service -> transaction-management-service).
+    # OAuth2 validation of the JWT carried by the Authorization header of the wallet movement results
+    # (user-wallet-service -> transaction-management-service).
     issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
     jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
     audience: user-wallet-service
@@ -75,13 +81,6 @@ koba-pay:
     # A result may wait in the queue while this service is down: its token is accepted this long after its expiry.
     # This is also the replay window of a token read from the broker: keep it as short as you can.
     queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:1h}
-  keycloak:
-    service-client:
-      # Keycloak token endpoint (client_credentials grant) used to obtain the inter-service service JWT.
-      token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
-      client-id: transaction-management-service
-      client-secret: ${TRANSACTION_CLIENT_SECRET}
-      timeout: 10s
 springdoc:
   api-docs:
     enabled: true
