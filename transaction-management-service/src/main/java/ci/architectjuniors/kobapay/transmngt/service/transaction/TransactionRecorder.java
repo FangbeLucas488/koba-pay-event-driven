@@ -16,24 +16,25 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Writes of the transaction database. Methods that write several rows together keep {@code @Transactional} so that
+ * the rows succeed or fail as a whole; a method that writes one row relies on the repository's own transaction.
+ */
 @Component
 @RequiredArgsConstructor
 public class TransactionRecorder {
 
     private final TransactionRepository transactionRepository;
 
-    @Transactional
     public TransactionEntity open(LegDraft draft) {
         return transactionRepository.save(newEntity(draft));
     }
 
-    @Transactional
     public List<TransactionEntity> openAll(LegDraft... drafts) {
         return transactionRepository.saveAll(
                 Arrays.stream(drafts).map(TransactionRecorder::newEntity).toList());
     }
 
-    @Transactional
     public TransactionEntity markSuccess(Long id, BigDecimal balanceAfter) {
         TransactionEntity transaction = findOrThrow(id);
         transaction.setStatus(TransactionStatus.SUCCESS);
@@ -42,7 +43,6 @@ public class TransactionRecorder {
         return transactionRepository.save(transaction);
     }
 
-    @Transactional
     public TransactionEntity markFailed(Long id, String reason) {
         TransactionEntity transaction = findOrThrow(id);
         transaction.setStatus(TransactionStatus.FAILED);
@@ -50,9 +50,10 @@ public class TransactionRecorder {
         return transactionRepository.save(transaction);
     }
 
-    @Transactional
     public void resolveWallet(Long id, WalletSnapshot wallet) {
-        applyWallet(findOrThrow(id), wallet);
+        TransactionEntity transaction = findOrThrow(id);
+        applyWallet(transaction, wallet);
+        transactionRepository.save(transaction);
     }
 
     @Transactional
@@ -86,9 +87,10 @@ public class TransactionRecorder {
         }
     }
 
-    @Transactional
     public void markReversed(Long id) {
-        findOrThrow(id).setReversedAt(Instant.now());
+        TransactionEntity transaction = findOrThrow(id);
+        transaction.setReversedAt(Instant.now());
+        transactionRepository.save(transaction);
     }
 
     @Transactional
@@ -99,7 +101,6 @@ public class TransactionRecorder {
         }
     }
 
-    @Transactional
     public void discard(Long id) {
         transactionRepository.deleteById(id);
     }

@@ -1,10 +1,13 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
 
 import ci.architectjuniors.kobapay.common.event.WalletMovementCommand;
 import ci.architectjuniors.kobapay.common.event.WalletMovementDirection;
+import ci.architectjuniors.kobapay.common.exception.MessagingUnavailableException;
 import ci.architectjuniors.kobapay.common.messaging.BearerTokenPostProcessor;
 import ci.architectjuniors.kobapay.common.messaging.MessagingTopology;
 import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
@@ -45,11 +48,17 @@ public class WalletMovementPublisher {
                 direction,
                 transaction.getAmount(),
                 transferRecipientPhone(transaction, direction));
-        rabbitTemplate.convertAndSend(
-                MessagingTopology.EVENTS_EXCHANGE,
-                MessagingTopology.MOVEMENT_COMMAND_ROUTING_KEY,
-                command,
-                new BearerTokenPostProcessor(serviceTokenProvider.serviceToken()));
+        try {
+            rabbitTemplate.convertAndSend(
+                    MessagingTopology.EVENTS_EXCHANGE,
+                    MessagingTopology.MOVEMENT_COMMAND_ROUTING_KEY,
+                    command,
+                    new BearerTokenPostProcessor(serviceTokenProvider.serviceToken()));
+        } catch (AmqpException | OAuth2AuthorizationException | IllegalStateException unavailable) {
+            // The broker or Keycloak (service token) is down: the command was NOT sent.
+            throw new MessagingUnavailableException(
+                    "Command " + command.reference() + " could not be published", unavailable);
+        }
         log.debug("Command {} published ({})", command.reference(), direction);
     }
 

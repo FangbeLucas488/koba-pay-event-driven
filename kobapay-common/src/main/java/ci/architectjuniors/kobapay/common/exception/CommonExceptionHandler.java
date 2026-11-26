@@ -89,6 +89,13 @@ public abstract class CommonExceptionHandler {
                 .body(response.getBody());
     }
 
+    /** The command could not be published (broker or Keycloak down): nothing was sent, the caller may retry. */
+    @ExceptionHandler(MessagingUnavailableException.class)
+    public ResponseEntity<ApiError> handleMessagingUnavailable(MessagingUnavailableException ex, HttpServletRequest req) {
+        log.error("Messaging unavailable | URI: {}", req.getRequestURI(), ex);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service momentanément indisponible, veuillez réessayer", req, null);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest req) {
         log.warn("Access denied | URI: {}", req.getRequestURI());

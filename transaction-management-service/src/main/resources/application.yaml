@@ -64,6 +64,13 @@ koba-pay:
     description: Transactions and transfers of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
     version: 1.0.0
     server-url: http://localhost:8081
+  messaging:
+    retry:
+      # Moves the dead letter queue back to the main queue once the main queue is empty.
+      enabled: ${MESSAGING_RETRY_ENABLED:true}
+      # MUST equal the max-length of the RabbitMQ policy of the main queue: it is the size of each batch replayed.
+      queue-capacity: ${MESSAGING_RETRY_QUEUE_CAPACITY:3}
+      interval: ${MESSAGING_RETRY_INTERVAL:5s}
   security:
     # Validation of the Keycloak access tokens. The issuer is the PUBLIC address of the realm (the "iss" claim);
     # the keys are downloaded from the address this service really uses to reach Keycloak (inside Docker: keycloak:8080).
