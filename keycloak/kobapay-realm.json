@@ -295,17 +295,8 @@
       }
     },
     {
-      "name": "command:consume",
-      "description": "Service scope: consume wallet movement commands from RabbitMQ (user-wallet-service only)",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "true",
-        "display.on.consent.screen": "false"
-      }
-    },
-    {
       "name": "kobapay-claims",
-      "description": "KobaPay identity claims (user_id, phone_number) and audiences",
+      "description": "KobaPay user identity claims (user_id, phone_number)",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "false",
@@ -341,7 +332,27 @@
             "userinfo.token.claim": "true",
             "introspection.token.claim": "true"
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "result:publish",
+      "description": "Publish wallet movement results to transaction-management-service",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "audience-user-apis",
+      "description": "Audiences of the APIs a user token may call (both services)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
         {
           "name": "audience-user-wallet-service",
           "protocol": "openid-connect",
@@ -369,19 +380,56 @@
       ]
     },
     {
-      "name": "result:publish",
-      "description": "Publish wallet movement results to transaction-management-service",
+      "name": "audience-user-wallet-service-only",
+      "description": "Audience of tokens issued to user-wallet-service (the emitter): checked by transaction-management-service",
       "protocol": "openid-connect",
       "attributes": {
-        "include.in.token.scope": "true",
+        "include.in.token.scope": "false",
         "display.on.consent.screen": "false"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-user-wallet-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "user-wallet-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience-transaction-management-service-only",
+      "description": "Audience of tokens issued to transaction-management-service (the emitter): checked by user-wallet-service",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-transaction-management-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "transaction-management-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
     {
       "clientId": "kobapay-auth",
-      "name": "KobaPay login client (used by user-wallet-service)",
+      "name": "KobaPay register client (used by user-wallet-service to sign a new user in after registration)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -401,12 +449,43 @@
         "profile",
         "email",
         "kobapay-claims",
+        "audience-user-apis",
         "wallet:deposit",
         "wallet:withdraw",
         "transfer:send",
         "transfer:reverse"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "kobapay-web",
+      "name": "KobaPay front-end (public client: login, refresh and logout through the gateway)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "clientAuthenticatorType": "client-secret",
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email",
+        "kobapay-claims",
+        "audience-user-apis",
+        "wallet:deposit",
+        "wallet:withdraw",
+        "transfer:send",
+        "transfer:reverse"
+      ],
+      "optionalClientScopes": [],
+      "attributes": {}
     },
     {
       "clientId": "user-wallet-service-admin",
@@ -449,11 +528,10 @@
       "defaultClientScopes": [
         "basic",
         "roles",
-        "kobapay-claims",
+        "audience-transaction-management-service-only",
         "wallet:credit",
         "wallet:debit",
-        "command:publish",
-        "command:consume"
+        "command:publish"
       ],
       "optionalClientScopes": []
     },
@@ -476,7 +554,7 @@
       "defaultClientScopes": [
         "basic",
         "roles",
-        "kobapay-claims",
+        "audience-user-wallet-service-only",
         "result:publish"
       ],
       "optionalClientScopes": []
@@ -540,13 +618,6 @@
       ]
     },
     {
-      "clientScope": "command:consume",
-      "roles": [
-        "service-wallet-credit",
-        "service-wallet-debit"
-      ]
-    },
-    {
       "client": "kobapay-auth",
       "roles": [
         "USER",
@@ -557,6 +628,13 @@
       "clientScope": "result:publish",
       "roles": [
         "service-wallet-result"
+      ]
+    },
+    {
+      "client": "kobapay-web",
+      "roles": [
+        "USER",
+        "ADMIN"
       ]
     }
   ],

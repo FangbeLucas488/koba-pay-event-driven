@@ -10,7 +10,7 @@ import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 @Configuration
-@EnableConfigurationProperties({ GatewayProperties.class, KeycloakIdentityProperties.class })
+@EnableConfigurationProperties(GatewayProperties.class)
 public class CorsConfig {
 
     private static final long PREFLIGHT_CACHE_SECONDS = 3600L;

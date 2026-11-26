@@ -3,7 +3,10 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   catchError,
+  defer,
   finalize,
+  firstValueFrom,
+  from,
   map,
   Observable,
   of,
@@ -20,8 +23,16 @@ import { User } from '@/core/models/user.model';
 
 const SESSION_STORAGE_KEY = 'kobapay.session';
 const SPRING_ROLE_PREFIX = 'ROLE_';
+/** Public Keycloak client of the front-end (no secret): sent with every login, refresh and logout request. */
+const KEYCLOAK_CLIENT_ID = 'kobapay-web';
 /** The access token is renewed when it expires in less than this delay (leaves time for requests in flight). */
 const TOKEN_REFRESH_MARGIN_MS = 60_000;
+
+/**
+ * Name of the cross-tab lock (Web Locks API) held while a refresh token is exchanged. Keycloak rotates the refresh
+ * token (single use): two tabs exchanging the same one would get the second refused and the session revoked.
+ */
+const REFRESH_LOCK_NAME = 'kobapay.token-refresh';
 
 /** Interval between two background checks of the access token validity. */
 const PROACTIVE_REFRESH_INTERVAL_MS = 30_000;
@@ -85,6 +96,7 @@ export class AuthService {
   private refreshInFlight$: Observable<string> | null = null;
   /** ID of the interval that proactively refreshes the access token in the background. */
   private proactiveRefreshInterval: ReturnType<typeof setInterval> | null = null;
+  private initialized = false;
 
   readonly currentUser = computed<User | null>(() => this.session()?.user ?? null);
   readonly accessToken = computed<string | null>(() => this.session()?.accessToken ?? null);
@@ -108,6 +120,7 @@ export class AuthService {
     //   .post<AuthResponse>(API_ENDPOINTS.auth.login, payload)
     //   .pipe(tap((response) => this.startSession(response, shouldRemember)));
     const passwordGrant = new HttpParams()
+      .set('client_id', KEYCLOAK_CLIENT_ID)
       .set('grant_type', 'password')
       .set('username', payload.identifier)
       .set('password', payload.password);
@@ -125,6 +138,27 @@ export class AuthService {
     );
   }
 
+  /**
+   * Called once at startup. Resumes the background renewal of a session restored from the storage (an expired
+   * token is renewed right away, without blocking the first screen) and keeps the tabs in sync: a token renewed
+   * or a logout done in another tab is picked up here, so a stale refresh token is never replayed.
+   */
+  initialize(): void {
+    if (this.initialized) return;
+    this.initialized = true;
+
+    window.addEventListener('storage', (event) => this.onStorageChange(event));
+    document.addEventListener('visibilitychange', () => {
+      // Timers are throttled in background tabs: check again as soon as the user comes back.
+      if (document.visibilityState === 'visible') this.refreshInBackgroundIfNeeded();
+    });
+
+    if (this.session()) {
+      this.startProactiveRefresh();
+      this.refreshInBackgroundIfNeeded();
+    }
+  }
+
   /** Creates a client account and signs the new user in. */
   register(payload: RegisterPayload): Observable<AuthResponse> {
     return this.http
@@ -140,22 +174,23 @@ export class AuthService {
   private startProactiveRefresh(): void {
     this.stopProactiveRefresh();
     this.proactiveRefreshInterval = setInterval(() => {
-      const session = this.session();
-      if (!session) {
+      if (!this.session()) {
         this.stopProactiveRefresh();
         return;
       }
-      const expiresAt = session.expiresAt ?? 0;
-      if (expiresAt <= Date.now() + TOKEN_REFRESH_MARGIN_MS) {
-        this.refreshAccessToken().subscribe({
-          next: () => this._refreshFailed.set(false),
-          error: () => {
-            // refreshAccessToken already set _refreshFailed on 400/401.
-            // We deliberately do not sign the user out here.
-          },
-        });
-      }
+      this.refreshInBackgroundIfNeeded();
     }, PROACTIVE_REFRESH_INTERVAL_MS);
+  }
+
+  /** Fire-and-forget renewal when the access token is expired or about to be. Never signs the user out. */
+  private refreshInBackgroundIfNeeded(): void {
+    const session = this.session();
+    if (!session || (session.expiresAt ?? 0) > Date.now() + TOKEN_REFRESH_MARGIN_MS) return;
+    this.refreshAccessToken().subscribe({
+      error: () => {
+        // refreshAccessToken already flagged `refreshFailed` on 400/401: the user stays on the app.
+      },
+    });
   }
 
   private stopProactiveRefresh(): void {
@@ -165,10 +200,23 @@ export class AuthService {
     }
   }
 
-  /** Ends the session on the client side. */
+  /**
+   * Ends the Keycloak session (through the gateway), then the local one.
+   * The user is signed out locally even if Keycloak cannot be reached: the request is best effort.
+   */
   logout(): void {
+    const refreshToken = this.session()?.refreshToken;
     this.clearSession();
     void this.router.navigate(['/login']);
+    if (!refreshToken) return;
+
+    const logoutRequest = new HttpParams()
+      .set('client_id', KEYCLOAK_CLIENT_ID)
+      .set('refresh_token', refreshToken);
+    this.http
+      .post(`${this.appConfig.gatewayUrl}${API_ENDPOINTS.auth.logout}`, logoutRequest)
+      .pipe(catchError(() => of(null)))
+      .subscribe();
   }
 
   /**
@@ -181,26 +229,62 @@ export class AuthService {
     if (!session) return of(null);
 
     const expiresAt = session.expiresAt ?? 0;
-    return expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS
-      ? of(session.accessToken)
-      : this.refreshAccessToken();
+    if (expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS) return of(session.accessToken);
+
+    return this.refreshAccessToken(session.accessToken).pipe(
+      // The renewal failed: send the request anyway, the API answers 401 if the token is really refused
+      // (instead of failing every request with the error of the token endpoint).
+      catchError(() => of(session.accessToken)),
+    );
   }
 
   /**
    * Exchanges the refresh token for a new access token and a new refresh token (Keycloak rotates it),
-   * and stores both. The user is signed out only if Keycloak rejects the refresh token.
+   * and stores both. The user is never signed out here, even if Keycloak rejects the refresh token.
+   *
+   * @param staleAccessToken the access token the caller found invalid or refused. If another tab already
+   *   replaced it, the tokens of that tab are used and no second exchange is made.
    */
-  refreshAccessToken(): Observable<string> {
+  refreshAccessToken(staleAccessToken: string | undefined = this.session()?.accessToken): Observable<string> {
     if (this.refreshInFlight$) return this.refreshInFlight$;
+    if (!this.session()) return throwError(() => new Error('Cannot refresh without an active session.'));
+
+    const refreshRequest$ = defer(() => from(this.refreshExclusively(staleAccessToken))).pipe(
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.refreshInFlight$ = refreshRequest$;
+    return refreshRequest$;
+  }
+
+  /** Runs one refresh while holding the cross-tab lock (when the browser offers it). */
+  private refreshExclusively(staleAccessToken: string | undefined): Promise<string> {
+    const refresh = () => firstValueFrom(this.refreshOnce(staleAccessToken));
+    const locks: LockManager | undefined = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    return locks ? locks.request(REFRESH_LOCK_NAME, refresh) : refresh();
+  }
+
+  private refreshOnce(staleAccessToken: string | undefined): Observable<string> {
+    // Another tab may have renewed the tokens while this one waited for the lock: its refresh token is the
+    // only valid one now, the one in memory has already been used.
+    this.adoptStoredSession(this.readStoredSession());
 
     const session = this.session();
     if (!session) return throwError(() => new Error('Cannot refresh without an active session.'));
 
+    const alreadyRenewed =
+      session.accessToken !== staleAccessToken &&
+      (session.expiresAt ?? 0) > Date.now() + TOKEN_REFRESH_MARGIN_MS;
+    if (alreadyRenewed) return of(session.accessToken);
+
     const refreshGrant = new HttpParams()
+      .set('client_id', KEYCLOAK_CLIENT_ID)
       .set('grant_type', 'refresh_token')
       .set('refresh_token', session.refreshToken);
 
-    const refreshRequest$ = this.requestTokens(API_ENDPOINTS.auth.refresh, refreshGrant).pipe(
+    return this.requestTokens(API_ENDPOINTS.auth.refresh, refreshGrant).pipe(
       map((tokens): AuthResponse => ({ ...tokens, user: session.user })),
       tap((renewedSession) => {
         this._refreshFailed.set(false);
@@ -210,19 +294,12 @@ export class AuthService {
       catchError((error: unknown) => {
         // 400 / 401: the refresh token is expired, revoked or already used.
         // We do NOT sign the user out automatically: only the logout button does that.
-        // The session is kept so the user stays on the app; the UI can react via `refreshFailed`.
         if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 401)) {
           this._refreshFailed.set(true);
         }
         return throwError(() => error);
       }),
-      finalize(() => {
-        this.refreshInFlight$ = null;
-      }),
-      shareReplay({ bufferSize: 1, refCount: false }),
     );
-    this.refreshInFlight$ = refreshRequest$;
-    return refreshRequest$;
   }
 
   /** Default landing route of the signed-in user, depending on the role. */
@@ -258,7 +335,7 @@ export class AuthService {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
   }
 
-  /** Posts a grant to the Keycloak token endpoint exposed by the gateway. */
+  /** Posts a grant to the Keycloak token endpoint, reached through the gateway. */
   private requestTokens(endpoint: string, grant: HttpParams): Observable<SessionTokens> {
     return this.http
       .post<KeycloakTokenResponse>(`${this.appConfig.gatewayUrl}${endpoint}`, grant)
@@ -266,15 +343,45 @@ export class AuthService {
   }
 
   private restoreSession(): AuthResponse | null {
-    const storedSession =
-      localStorage.getItem(SESSION_STORAGE_KEY) ?? sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (!storedSession) return null;
+    return this.parseSession(this.readStoredSession());
+  }
+
+  private readStoredSession(): string | null {
+    return localStorage.getItem(SESSION_STORAGE_KEY) ?? sessionStorage.getItem(SESSION_STORAGE_KEY);
+  }
+
+  private parseSession(rawSession: string | null): AuthResponse | null {
+    if (!rawSession) return null;
     try {
-      const restoredSession = JSON.parse(storedSession) as AuthResponse;
+      const parsedSession = JSON.parse(rawSession) as AuthResponse;
       // A session saved without expiry is treated as expired: its token is refreshed on first use.
-      return { ...restoredSession, expiresAt: restoredSession.expiresAt ?? 0 };
+      return { ...parsedSession, expiresAt: parsedSession.expiresAt ?? 0 };
     } catch {
       return null; // corrupted storage: behave as signed out
     }
+  }
+
+  /** Takes the tokens stored by another tab when they are newer than the ones in memory. */
+  private adoptStoredSession(rawSession: string | null): void {
+    const current = this.session();
+    const stored = this.parseSession(rawSession);
+    if (!current || !stored || stored.accessToken === current.accessToken) return;
+    if ((stored.expiresAt ?? 0) >= (current.expiresAt ?? 0)) this.session.set(stored);
+  }
+
+  private onStorageChange(event: StorageEvent): void {
+    // Only a session kept in localStorage is shared between tabs; a sessionStorage one belongs to this tab.
+    if (event.storageArea !== localStorage || event.key !== SESSION_STORAGE_KEY) return;
+    if (sessionStorage.getItem(SESSION_STORAGE_KEY)) return;
+
+    if (event.newValue === null) {
+      // The user clicked "Se déconnecter" in another tab.
+      if (!this.session()) return;
+      this.stopProactiveRefresh();
+      this.session.set(null);
+      void this.router.navigate(['/login']);
+      return;
+    }
+    this.adoptStoredSession(event.newValue);
   }
 }

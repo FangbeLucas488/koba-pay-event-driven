@@ -36,8 +36,8 @@ public class WalletMovementResultListener {
     private final MessageAuthenticator messageAuthenticator;
 
     @RabbitListener(queues = MessagingTopology.MOVEMENT_RESULT_QUEUE)
-    public void handle(WalletMovementResult result, @Headers Map<String, Object> headers) {
-        // Read from the headers map: an Object parameter with @Header would match the AMQP Message in providedArgs.
+    public void handle(WalletMovementResult result,
+                       @Headers Map<String, Object> headers) {
         Object authorization = headers.get(BearerTokenPostProcessor.AUTHORIZATION_HEADER);
         Authentication sender = authenticate(authorization, result);
         if (result.reference() == null) {

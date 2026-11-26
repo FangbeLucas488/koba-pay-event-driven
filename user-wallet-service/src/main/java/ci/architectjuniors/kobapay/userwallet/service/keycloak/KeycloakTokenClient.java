@@ -14,14 +14,13 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 
 import ci.architectjuniors.kobapay.userwallet.configuration.properties.KeycloakProperties;
 import ci.architectjuniors.kobapay.userwallet.exception.InvalidCredentialsException;
-import ci.architectjuniors.kobapay.userwallet.exception.InvalidRefreshTokenException;
 import ci.architectjuniors.kobapay.userwallet.exception.KeycloakException;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Login, refresh and logout, delegated to the token endpoint of Keycloak (login client).
- * Keycloak checks the password, applies its brute-force protection, rotates the refresh token and
- * ends the session on logout: nothing of that is re-implemented here.
+ * Password login delegated to the token endpoint of Keycloak, used only to sign a new user in right after the
+ * registration. Keycloak checks the password and applies its brute-force protection. Login, refresh and logout of
+ * the front-end go straight to Keycloak through the gateway: they never reach this service.
  */
 @Component
 @RequiredArgsConstructor
@@ -52,43 +51,6 @@ public class KeycloakTokenClient {
             throw new KeycloakException("Keycloak refused the login request: HTTP " + e.getStatusCode().value(), e);
         } catch (WebClientException e) {
             throw new KeycloakException("Keycloak unreachable during login", e);
-        }
-    }
-
-    /** @throws InvalidRefreshTokenException unknown, expired, revoked or already used refresh token */
-    public KeycloakTokens refresh(String refreshToken) {
-        MultiValueMap<String, String> form = clientForm();
-        form.add("grant_type", "refresh_token");
-        form.add("refresh_token", refreshToken);
-        try {
-            return toTokens(post("/token", form));
-        } catch (WebClientResponseException e) {
-            if (isInvalidGrant(e)) {
-                throw new InvalidRefreshTokenException();
-            }
-            throw new KeycloakException("Keycloak refused the refresh request: HTTP " + e.getStatusCode().value(), e);
-        } catch (WebClientException e) {
-            throw new KeycloakException("Keycloak unreachable during refresh", e);
-        }
-    }
-
-    /** Ends the Keycloak session of this refresh token. Silent if it is already invalid (idempotent). */
-    public void logout(String refreshToken) {
-        MultiValueMap<String, String> form = clientForm();
-        form.add("refresh_token", refreshToken);
-        try {
-            webClient.post().uri(properties.openIdPath() + "/logout")
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .body(BodyInserters.fromFormData(form))
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
-        } catch (WebClientResponseException e) {
-            if (!isInvalidGrant(e)) {
-                throw new KeycloakException("Keycloak refused the logout request: HTTP " + e.getStatusCode().value(), e);
-            }
-        } catch (WebClientException e) {
-            throw new KeycloakException("Keycloak unreachable during logout", e);
         }
     }
 

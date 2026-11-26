@@ -77,6 +77,12 @@
               "sparql": null,
               "formUrlEncoded": [
                 {
+                  "uid": "4f428e39c75445dba0bf8",
+                  "name": "client_id",
+                  "value": "kobapay-web",
+                  "enabled": true
+                },
+                {
                   "uid": "7Rj9lkdTWLrzarHwAh74V",
                   "name": "grant_type",
                   "value": "password",
@@ -143,6 +149,12 @@
               "sparql": null,
               "formUrlEncoded": [
                 {
+                  "uid": "a06aa152a7d0451d89495",
+                  "name": "client_id",
+                  "value": "kobapay-web",
+                  "enabled": true
+                },
+                {
                   "uid": "0NdAktvlX6X1bcYARVaOl",
                   "name": "grant_type",
                   "value": "password",
@@ -208,6 +220,12 @@
               "xml": null,
               "sparql": null,
               "formUrlEncoded": [
+                {
+                  "uid": "2febba863f914dbb9b11b",
+                  "name": "client_id",
+                  "value": "kobapay-web",
+                  "enabled": true
+                },
                 {
                   "uid": "L5ZJrsjY9YF6wkYpjYnF8",
                   "name": "grant_type",

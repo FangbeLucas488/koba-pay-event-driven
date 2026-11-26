@@ -24,7 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * validates the access tokens Keycloak signs (see kobapay-common). Each route is then restricted with
  * {@code @PreAuthorize} on the controllers, by role (USER / ADMIN) or by scope (e.g. {@code wallet:credit}).
  *
- * <p>Registration, login, refresh and logout are public. They sit in their own chain, without any bearer
+ * <p>Registration is public (login, refresh and logout are handled by Keycloak through the gateway). They sit in their own chain, without any bearer
  * token processing, so a stale or expired token sent along by a client can never turn them into a 401.
  */
 @Configuration
@@ -37,7 +37,7 @@ public class SecurityConfig {
      * Routes that must work without (or despite) an access token.
      */
     static final String[] PUBLIC_AUTH_PATHS = {
-            "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout"};
+            "/auth/register"};
 
     @Bean
     @Order(1)

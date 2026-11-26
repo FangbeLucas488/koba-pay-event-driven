@@ -39,8 +39,8 @@ public class WalletMovementListener {
     private final WalletMovementResultPublisher resultPublisher;
 
     @RabbitListener(queues = MessagingTopology.MOVEMENT_COMMAND_QUEUE)
-    public void handle(WalletMovementCommand command, @Headers Map<String, Object> headers) {
-        // Read from the headers map: an Object parameter with @Header would match the AMQP Message in providedArgs.
+    public void handle(WalletMovementCommand command,
+                       @Headers Map<String, Object> headers) {
         Object authorization = headers.get(BearerTokenPostProcessor.AUTHORIZATION_HEADER);
         // 1. Inter-service authentication: signature, issuer, audience, authorized party and expiry
         Authentication sender = authenticate(authorization, command);
