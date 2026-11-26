@@ -98,7 +98,7 @@ koba-pay:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
     timeout: 20s
     realm: ${KEYCLOAK_REALM:kobapay}
-    # Login / refresh / logout of the users
+    # Sign-in of a new user right after the registration (the front-end uses the public client kobapay-web via the gateway)
     login-client-id: kobapay-auth
     login-client-secret: ${KOBAPAY_AUTH_CLIENT_SECRET}
     # Service account that creates, updates and deletes the users in Keycloak

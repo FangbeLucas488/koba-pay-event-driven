@@ -6,7 +6,12 @@ import { API_ENDPOINTS } from '@/core/config/api-endpoints';
 import { AuthService } from '@/core/auth/auth.service';
 
 // The token endpoint serves both login and refresh, so it must never wait for (or trigger) a refresh itself.
-const PUBLIC_ENDPOINTS: readonly string[] = [API_ENDPOINTS.auth.login, API_ENDPOINTS.auth.register];
+// Logout is public too: the refresh token is its credential, and it must work with an expired access token.
+const PUBLIC_ENDPOINTS: readonly string[] = [
+  API_ENDPOINTS.auth.login,
+  API_ENDPOINTS.auth.register,
+  API_ENDPOINTS.auth.logout,
+];
 
 function withBearerToken(request: HttpRequest<unknown>, accessToken: string): HttpRequest<unknown> {
   return request.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } });
@@ -33,7 +38,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
             return throwError(() => error);
           }
 
-          return authService.refreshAccessToken().pipe(
+          return authService.refreshAccessToken(accessToken).pipe(
             // The renewal failed: AuthService already handled the session, report the original 401.
             catchError(() => throwError(() => error)),
             switchMap((renewedToken) =>

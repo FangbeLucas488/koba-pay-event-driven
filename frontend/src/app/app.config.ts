@@ -18,6 +18,7 @@ import { routes } from './app.routes';
 import { baseUrlInterceptor } from '@/core/auth/base-url.interceptor';
 import { AppTitleStrategy } from '@/core/routing/app-title-strategy';
 import { authInterceptor } from '@/core/auth/auth.interceptor';
+import { AuthService } from '@/core/auth/auth.service';
 import { AppConfigService } from './core/config/app-config.service';
 
 // French locale drives date formatting (e.g. "12 oct. 2026").
@@ -26,7 +27,13 @@ registerLocaleData(localeFr);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideAppInitializer(() => inject(AppConfigService).load()),
+    provideAppInitializer(async () => {
+      const config = inject(AppConfigService);
+      const authService = inject(AuthService);
+      await config.load();
+      // Not awaited: renewing an expired token must never delay the first screen.
+      authService.initialize();
+    }),
     provideRouter(
       routes,
       withComponentInputBinding(),

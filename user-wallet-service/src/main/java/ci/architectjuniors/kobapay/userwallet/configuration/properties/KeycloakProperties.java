@@ -13,15 +13,15 @@ import java.time.Duration;
  *
  * <p>Two different Keycloak clients are used, so that each secret only grants what it needs:
  * <ul>
- *   <li>the <b>login client</b> exchanges a user's credentials / refresh token for tokens (login, refresh,
- *       logout); it can not manage users;</li>
+ *   <li>the <b>login client</b> exchanges the credentials of a freshly registered user for tokens; it can not
+ *       manage users;</li>
  *   <li>the <b>admin client</b> is a service account that creates, updates and deletes users (and their
  *       role); it can not log anybody in.</li>
  * </ul>
  *
  * @param baseUrl           how this service reaches Keycloak (inside Docker: {@code http://keycloak:8080})
  * @param realm             name of the realm
- * @param loginClientId     confidential client used for login / refresh / logout
+ * @param loginClientId     confidential client used to sign a user in after the registration
  * @param loginClientSecret its secret
  * @param adminClientId     service-account client used to manage users
  * @param adminClientSecret its secret

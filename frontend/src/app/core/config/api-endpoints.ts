@@ -7,18 +7,17 @@
  */
 const USER_WALLET = '/user-wallet-service';
 export const TRANSACTION = '/transaction-management-service';
-// Keycloak token endpoint exposed by the gateway (login and refresh share it, only the grant type differs).
+// Keycloak endpoints reached through the gateway (it only forwards the request): login and refresh share the token
+// endpoint (only the grant type differs), logout ends the Keycloak session.
 const IDENTITY = '/identity-service';
 
 export const API_ENDPOINTS = {
   auth: {
-    // Login, refresh and logout no longer go through User Wallet Service: Keycloak handles them.
-    // login: `${USER_WALLET}/auth/login`,
+    // Login, refresh and logout are handled by Keycloak; only registration goes through User Wallet Service.
     login: `${IDENTITY}/token`,
     register: `${USER_WALLET}/auth/register`,
-    // refresh: `${USER_WALLET}/auth/refresh`,
     refresh: `${IDENTITY}/token`,
-    // logout: `${USER_WALLET}/auth/logout`, // The session is ended on the client side only.
+    logout: `${IDENTITY}/logout`,
     me: `${USER_WALLET}/auth/me`,
   },
   users: {

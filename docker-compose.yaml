@@ -44,7 +44,7 @@ services:
       start_period: 140s
 
   # ---------------------------------------------------------------- keycloak
-  # Identity provider: credentials, login / refresh / logout, roles and scopes. Dev mode (H2 database kept in a
+  # Identity provider: credentials, login / refresh / logout (reached through the gateway), roles and scopes. Dev mode (H2 database kept in a
   # volume). The realm "kobapay" is imported from ./keycloak/kobapay-realm.json on the FIRST start only.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.1
@@ -205,7 +205,8 @@ services:
       - "8081:8081"
 
   # ---------------------------------------------------------------- kobapay-gateway
-  # Single entry point: routes /api/v1/... to the services found in the Eureka registry and exposes POST /identity-service/token (Keycloak login and refresh).
+  # Single entry point: routes /api/v1/... to the services found in the Eureka registry, and forwards
+  # POST /identity-service/token and /identity-service/logout to Keycloak (login, refresh, logout) without any logic.
   # In production only this port should be published; the service ports above are kept for local development.
   kobapay-gateway:
     build: ./kobapay-gateway
@@ -218,10 +219,10 @@ services:
         condition: service_healthy
     environment:
       EUREKA_URL: http://kobapay-discovery-server:8761/eureka
-      # Keycloak, for POST /identity-service/token: the base URL is how this container reaches it
+      # Keycloak, target of /identity-service/**: the base URL is how this container reaches it
       KEYCLOAK_BASE_URL: http://keycloak:8080
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
-      KOBAPAY_AUTH_CLIENT_SECRET: ${KOBAPAY_AUTH_CLIENT_SECRET:?KOBAPAY_AUTH_CLIENT_SECRET must be set in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
     ports:
       - "${GATEWAY_PORT:-8000}:8000"
 
