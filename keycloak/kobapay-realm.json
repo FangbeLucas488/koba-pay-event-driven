@@ -525,6 +525,11 @@
       "webOrigins": [],
       "clientAuthenticatorType": "client-secret",
       "secret": "${TRANSACTION_CLIENT_SECRET}",
+      "attributes": {
+        "client_credentials.use_refresh_token": "true",
+        "client.session.idle.timeout": "7200",
+        "client.session.max.lifespan": "86400"
+      },
       "defaultClientScopes": [
         "basic",
         "roles",
@@ -551,6 +556,11 @@
       "webOrigins": [],
       "clientAuthenticatorType": "client-secret",
       "secret": "${USER_WALLET_SERVICE_CLIENT_SECRET}",
+      "attributes": {
+        "client_credentials.use_refresh_token": "true",
+        "client.session.idle.timeout": "7200",
+        "client.session.max.lifespan": "86400"
+      },
       "defaultClientScopes": [
         "basic",
         "roles",

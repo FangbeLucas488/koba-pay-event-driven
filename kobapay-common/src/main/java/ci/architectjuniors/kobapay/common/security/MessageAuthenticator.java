@@ -160,7 +160,7 @@ public class MessageAuthenticator {
      * A header longer than 1024 characters (a JWT often is) is not always given back as a {@code String} by the
      * RabbitMQ client: it can be a stream. Both forms are read here.
      */
-    private static String asText(Object header) {
+    public static String asText(Object header) {
         if (header instanceof CharSequence text) {
             return text.toString();
         }

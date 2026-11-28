@@ -1,7 +1,6 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
 import org.springframework.amqp.AmqpException;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
 
@@ -9,7 +8,7 @@ import ci.architectjuniors.kobapay.common.event.WalletMovementCommand;
 import ci.architectjuniors.kobapay.common.event.WalletMovementDirection;
 import ci.architectjuniors.kobapay.common.exception.MessagingUnavailableException;
 import ci.architectjuniors.kobapay.common.messaging.BearerTokenPostProcessor;
-import ci.architectjuniors.kobapay.common.messaging.MessagingTopology;
+import ci.architectjuniors.kobapay.common.messaging.RoutePublisher;
 import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionEntity;
 import ci.architectjuniors.kobapay.transmngt.model.entity.TransactionType;
@@ -18,14 +17,15 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Publishes the wallet movement commands. The JWT granted to this service by Keycloak travels in the
- * {@code Authorization} header of the message, never in the command itself.
+ * {@code Authorization} header of the message (its refresh token travels in {@code X-Refresh-Token}), never in
+ * the command itself.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class WalletMovementPublisher {
 
-    private final RabbitTemplate rabbitTemplate;
+    private final RoutePublisher routePublisher;
     private final ServiceTokenProvider serviceTokenProvider;
 
     public void publish(TransactionEntity transaction) {
@@ -49,11 +49,9 @@ public class WalletMovementPublisher {
                 transaction.getAmount(),
                 transferRecipientPhone(transaction, direction));
         try {
-            rabbitTemplate.convertAndSend(
-                    MessagingTopology.EVENTS_EXCHANGE,
-                    MessagingTopology.MOVEMENT_COMMAND_ROUTING_KEY,
-                    command,
-                    new BearerTokenPostProcessor(serviceTokenProvider.serviceToken()));
+            // One new access + refresh token pair per message: a refresh token can be used only once.
+            // 5 confirmed attempts on the command queue, then the dead letter queue (see RoutePublisher)
+            routePublisher.publish(command, new BearerTokenPostProcessor(serviceTokenProvider.newMessageTokens()));
         } catch (AmqpException | OAuth2AuthorizationException | IllegalStateException unavailable) {
             // The broker or Keycloak (service token) is down: the command was NOT sent.
             throw new MessagingUnavailableException(

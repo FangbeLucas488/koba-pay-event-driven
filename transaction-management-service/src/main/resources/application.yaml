@@ -8,12 +8,16 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
+    # The broker answers every publication: needed to know that a full queue refused a message
+    publisher-confirm-type: correlated
     channel-rpc-timeout: 10s
   security:
     oauth2:
       client:
         # This service authenticates itself against Keycloak (client_credentials grant) to obtain the JWT it sends
-        # with its RabbitMQ messages. No scope is requested: Keycloak grants the default scopes of the client.
+        # with its RabbitMQ messages, plus a refresh token (the client must have "Use refresh tokens for client
+        # credentials grant" turned on, see keycloak/kobapay-realm.json). No scope is requested: Keycloak grants
+        # the default scopes of the client.
         registration:
           keycloak-service:
             provider: keycloak
@@ -66,11 +70,14 @@ koba-pay:
     server-url: http://localhost:8081
   messaging:
     retry:
-      # Moves the dead letter queue back to the main queue once the main queue is empty.
+      # Scheduler that moves the messages of the dead letter queue back to the main queue. It never looks at how
+      # full the main queue is: it just tries.
       enabled: ${MESSAGING_RETRY_ENABLED:true}
-      # MUST equal the max-length of the RabbitMQ policy of the main queue: it is the size of each batch replayed.
-      queue-capacity: ${MESSAGING_RETRY_QUEUE_CAPACITY:3}
-      interval: ${MESSAGING_RETRY_INTERVAL:5s}
+      # Pause between the end of a run and the start of the next one
+      interval: ${MESSAGING_RETRY_INTERVAL:30s}
+      # Attempts on ONE message per run; if all fail, the message goes back to the dead letter queue until the next run
+      max-attempts: ${MESSAGING_RETRY_MAX_ATTEMPTS:5}
+      attempt-pause: ${MESSAGING_RETRY_ATTEMPT_PAUSE:200ms}
   security:
     # Validation of the Keycloak access tokens. The issuer is the PUBLIC address of the realm (the "iss" claim);
     # the keys are downloaded from the address this service really uses to reach Keycloak (inside Docker: keycloak:8080).
