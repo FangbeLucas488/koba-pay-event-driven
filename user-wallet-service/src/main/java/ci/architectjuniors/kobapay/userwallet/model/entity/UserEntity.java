@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users")
@@ -36,6 +37,9 @@ public class UserEntity {
      */
     @Column(name = "keycloak_id", unique = true, length = 36)
     private String keycloakId;
+
+    @Column(name = "provisioning_id", unique = true)
+    private UUID provisioningId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

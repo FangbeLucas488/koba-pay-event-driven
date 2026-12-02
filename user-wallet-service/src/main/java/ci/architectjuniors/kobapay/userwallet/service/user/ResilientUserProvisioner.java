@@ -1,5 +1,6 @@
 package ci.architectjuniors.kobapay.userwallet.service.user;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,14 +20,14 @@ import lombok.RequiredArgsConstructor;
  * with the Keycloak id) and sending the KobaPay id back to Keycloak. Settings: {@code resilience4j.retry} and
  * {@code resilience4j.timelimiter}, instance {@value #PROVISIONING}.
  *
- * <p>Every attempt runs {@link TransactionalUserProvisioner#provision} in its own transaction, which either
- * completes entirely or is undone (database rollback + Keycloak account deleted). A retry therefore always
- * starts from a clean state: if one of the two places fails, nothing stays in the other.
+ * <p>Every attempt runs {@link TransactionalUserProvisioner#provision} in its own database transaction.
+ * Compensation removes a Keycloak account after a failed attempt when possible; the stable provisioning id
+ * lets a retry reuse the same Keycloak account if the create request succeeded but its response was lost.
  *
  * <p>{@code @TimeLimiter} only works on a method that returns a {@link CompletableFuture}, so the attempt runs on
- * a virtual thread. When the time is up, the limiter cancels the future and the thread of the attempt is
- * interrupted, so that it stops and cleans up. The aspect order is Retry(TimeLimiter(method)): each attempt has
- * its own time limit.
+ * a virtual thread. When the time is up, the limiter cancels the future and interrupts its worker so the blocking
+ * call can abort and run cleanup. The aspect order is Retry(TimeLimiter(method)): each attempt has its own time
+ * limit.
  *
  * <p>The annotations only work through the Spring proxy: call this bean from another bean (see
  * {@link UserProvisioner}), never from this class.
@@ -43,12 +44,13 @@ public class ResilientUserProvisioner {
 
     @Retry(name = PROVISIONING)
     @TimeLimiter(name = PROVISIONING)
-    public CompletableFuture<UserEntity> provision(String lastName, String firstName, String phoneNumber,
-                                                   String email, String password, Role role) {
+    public CompletableFuture<UserEntity> provision(UUID provisioningId, String lastName, String firstName,
+                                                   String phoneNumber, String email, String password, Role role) {
         CompletableFuture<UserEntity> result = new CompletableFuture<>();
         Future<?> attempt = executor.submit(() -> {
             try {
-                result.complete(provisioner.provision(lastName, firstName, phoneNumber, email, password, role));
+                result.complete(provisioner.provision(provisioningId, lastName, firstName, phoneNumber, email,
+                        password, role));
             } catch (Throwable failure) {
                 result.completeExceptionally(failure);
             }
