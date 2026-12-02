@@ -535,7 +535,7 @@ class UserServiceImplTest {
 
         userService.update(5L, buildUpdateRequest("Kouassi", "Yoann", "+2250712345678", "yoann@mail.ci", Role.ADMIN), 1L);
 
-        verify(keycloak).updateUser("kc-5", 5L, "+2250712345678", "yoann@mail.ci");
+        verify(keycloak).updateUser("kc-5", 5L, "+2250712345678", "yoann@mail.ci", null);
         verify(keycloak).replaceRole("kc-5", Role.ADMIN);
     }
 

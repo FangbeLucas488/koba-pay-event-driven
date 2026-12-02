@@ -1,5 +1,7 @@
 package ci.architectjuniors.kobapay.userwallet.service.user;
 
+import java.util.UUID;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,14 +23,9 @@ import lombok.RequiredArgsConstructor;
  * and {@link UserProvisioner},
  * the entry point used by the rest of the service.
  *
- * <p>
- * Creates an account in both places: the KobaPay profile and its wallet
- * (database), and the credentials
- * (Keycloak). The database insert comes first because the KobaPay id is sent to
- * Keycloak, which puts it in
- * the tokens. If Keycloak fails the database transaction is rolled back; if the
- * commit fails after Keycloak
- * accepted the account, the Keycloak account is deleted again.
+ * <p>Creates the Keycloak account first, then the KobaPay profile and wallet in the database, and finally sends
+ * the generated KobaPay id to Keycloak for use in tokens. If a later step fails, the database transaction is
+ * rolled back and the Keycloak account is removed when possible.
  */
 @Component
 @RequiredArgsConstructor
@@ -42,10 +39,17 @@ public class TransactionalUserProvisioner {
 
     /** @throws DuplicateResourceException phone number or email already in use */
     @Transactional
-    public UserEntity provision(String lastName, String firstName, String phoneNumber, String email,
-            String password, Role role) {
+    public UserEntity provision(UUID provisioningId, String lastName, String firstName, String phoneNumber,
+            String email, String password, Role role) {
         String phone = Identifiers.normalizePhone(phoneNumber);
         String mail = Identifiers.normalizeEmail(email);
+        UserEntity existing = userRepository.findByProvisioningId(provisioningId).orElse(null);
+        if (existing != null) {
+            if (!phone.equals(existing.getPhoneNumber()) || !mail.equals(existing.getEmail())) {
+                throw new DuplicateResourceException("Provisioning id is already associated with another user");
+            }
+            return existing;
+        }
         if (userRepository.existsByPhoneNumber(phone)) {
             throw new DuplicateResourceException(PHONE_TAKEN);
         }
@@ -54,7 +58,7 @@ public class TransactionalUserProvisioner {
         }
 
         // Nothing to clean up if this fails: the account was not created.
-        String keycloakId = keycloak.createUser(new NewKeycloakUser(phone, mail, password, role));
+        String keycloakId = keycloak.createUser(new NewKeycloakUser(phone, mail, password, role, provisioningId));
         try {
             UserEntity user = UserEntity.builder()
                     .lastName(lastName.trim())
@@ -63,11 +67,12 @@ public class TransactionalUserProvisioner {
                     .email(mail)
                     .role(role)
                     .keycloakId(keycloakId)
+                    .provisioningId(provisioningId)
                     .build();
             user.attachWallet(new WalletEntity());
 
             UserEntity saved = userRepository.saveAndFlush(user); // the only database write
-            keycloak.updateUser(keycloakId, saved.getId(), phone, mail);
+            keycloak.updateUser(keycloakId, saved.getId(), phone, mail, provisioningId);
             return saved;
         } catch (DataIntegrityViolationException e) { // concurrent registration: a unique constraint caught it
             cleanUpKeycloak(keycloakId);

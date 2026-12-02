@@ -2,8 +2,11 @@ package ci.architectjuniors.kobapay.userwallet.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
 
@@ -35,7 +38,8 @@ class UserProvisionerTest {
     }
 
     private CompletableFuture<UserEntity> stubbed(CompletableFuture<UserEntity> outcome) {
-        when(resilientProvisioner.provision("Kouassi", "Yoann", "0712345678", "y@mail.ci", "Secret123", Role.USER))
+        when(resilientProvisioner.provision(any(UUID.class), eq("Kouassi"), eq("Yoann"), eq("0712345678"),
+                eq("y@mail.ci"), eq("Secret123"), eq(Role.USER)))
                 .thenReturn(outcome);
         return outcome;
     }

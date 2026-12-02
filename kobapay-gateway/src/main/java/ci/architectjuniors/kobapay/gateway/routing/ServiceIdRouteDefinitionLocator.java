@@ -30,8 +30,8 @@ import reactor.core.publisher.Flux;
  *   <li>{@code CircuitBreaker}: one breaker per service, with a time limiter that bounds the whole request
  *       (retries included) and a fallback answer when the service is unreachable, too slow or its circuit is
  *       open;</li>
- *   <li>{@code Retry}: replays idempotent requests (GET by default) that failed because of a connection
- *       problem or a 5xx answer, with an exponential pause.</li>
+ *   <li>{@code Retry}: replays idempotent GET requests that failed because of a connection problem, timeout,
+ *       429 or selected 5xx responses, with an exponential pause.</li>
  * </ol>
  *
  * <p>The routes are rebuilt each time the registry changes, so a service that starts or stops is taken into
@@ -71,20 +71,19 @@ public class ServiceIdRouteDefinitionLocator implements RouteDefinitionLocator {
 
     /**
      * Circuit breaker named after the service, so each service has its own circuit. Its time limiter and
-     * thresholds come from {@code ResilienceConfig}. Without {@code statusCodes}, only connection errors and
-     * timeouts count as failures: an HTTP error answered by the service itself (400, 404, 500...) does not.
+     * thresholds come from {@code ResilienceConfig}; selected server errors also count as failures.
      */
     private FilterDefinition circuitBreakerFilter(String serviceId) {
         FilterDefinition filter = new FilterDefinition();
         filter.setName("CircuitBreaker");
         filter.addArg("name", serviceId);
         filter.addArg("fallbackUri", "forward:" + FallbackController.FALLBACK_PATH);
+        filter.addArg("statusCodes", String.join(",", properties.resilience().circuitBreaker().statusCodes()));
         return filter;
     }
 
     /**
-     * Retry limited to the configured (idempotent) methods. The default Spring Cloud Gateway rules apply to
-     * what is retried: I/O errors, timeouts and 5xx answers.
+     * Retry limited to the configured methods, statuses and exceptions.
      */
     private FilterDefinition retryFilter() {
         GatewayProperties.Retry retry = properties.resilience().retry();
@@ -94,6 +93,8 @@ public class ServiceIdRouteDefinitionLocator implements RouteDefinitionLocator {
         filter.addArg("methods", String.join(",", retry.methods().stream()
                 .map(method -> method.trim().toUpperCase(Locale.ROOT))
                 .toList()));
+        filter.addArg("statuses", String.join(",", retry.statuses()));
+        filter.addArg("exceptions", String.join(",", retry.exceptions()));
         filter.addArg("backoff.firstBackoff", retry.firstBackoff().toMillis() + "ms");
         filter.addArg("backoff.maxBackoff", retry.maxBackoff().toMillis() + "ms");
         filter.addArg("backoff.factor", String.valueOf(retry.factor()));

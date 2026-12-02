@@ -1,5 +1,6 @@
 package ci.architectjuniors.kobapay.userwallet.service.user;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeoutException;
@@ -30,7 +31,9 @@ public class UserProvisioner {
      */
     public UserEntity provision(String lastName, String firstName, String phoneNumber, String email,
                                 String password, Role role) {
-        return await(resilientProvisioner.provision(lastName, firstName, phoneNumber, email, password, role));
+        UUID provisioningId = UUID.randomUUID();
+        return await(resilientProvisioner.provision(provisioningId, lastName, firstName, phoneNumber, email,
+                password, role));
     }
 
     /**

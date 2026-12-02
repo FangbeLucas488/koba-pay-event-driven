@@ -54,8 +54,17 @@ koba-pay:
         # a replayed request could execute a money movement twice.
         retries: ${GATEWAY_RETRY_RETRIES:2}
         methods: GET
-        first-backoff: 100ms
-        max-backoff: 1s
+        statuses:
+          - TOO_MANY_REQUESTS
+          - INTERNAL_SERVER_ERROR
+          - BAD_GATEWAY
+          - SERVICE_UNAVAILABLE
+          - GATEWAY_TIMEOUT
+        exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+        first-backoff: 300ms
+        max-backoff: 600ms
         factor: 2
       circuit-breaker:
         # One circuit breaker PER service: a failing service never cuts the others off
@@ -64,6 +73,11 @@ koba-pay:
         failure-rate-threshold: 50 # % of failed calls that opens the circuit
         wait-duration-in-open-state: 15s
         permitted-calls-in-half-open-state: 5
+        status-codes:
+          - INTERNAL_SERVER_ERROR
+          - BAD_GATEWAY
+          - SERVICE_UNAVAILABLE
+          - GATEWAY_TIMEOUT
       time-limiter:
         # Total time given to ONE client request, retries included. Keep it above what the slowest service
         # may legitimately need (user-wallet-service: account creation with its own retries, about 25 s at worst).

@@ -39,6 +39,8 @@ public record GatewayProperties(
         /**
          * @param retries      extra attempts after the first one
          * @param methods      the ONLY HTTP methods that may be replayed (idempotent ones)
+         * @param statuses     HTTP response statuses that trigger a retry
+         * @param exceptions   exception class names that trigger a retry
          * @param firstBackoff pause before the first retry
          * @param maxBackoff   upper bound of the pause between two retries
          * @param factor       multiplier applied to the pause after each retry
@@ -46,8 +48,12 @@ public record GatewayProperties(
         public record Retry(
                         @Min(1) @DefaultValue("2") int retries,
                         @NotEmpty @DefaultValue("GET") List<String> methods,
-                        @NotNull @DefaultValue("100ms") Duration firstBackoff,
-                        @NotNull @DefaultValue("1s") Duration maxBackoff,
+                        @NotEmpty @DefaultValue({"TOO_MANY_REQUESTS", "INTERNAL_SERVER_ERROR", "BAD_GATEWAY",
+                                "SERVICE_UNAVAILABLE", "GATEWAY_TIMEOUT"}) List<String> statuses,
+                        @NotEmpty @DefaultValue({"java.io.IOException", "java.util.concurrent.TimeoutException"})
+                        List<String> exceptions,
+                        @NotNull @DefaultValue("300ms") Duration firstBackoff,
+                        @NotNull @DefaultValue("600ms") Duration maxBackoff,
                         @Min(1) @DefaultValue("2") int factor) {
         }
 
@@ -57,13 +63,16 @@ public record GatewayProperties(
          * @param failureRateThreshold            percentage of failures that opens the circuit
          * @param waitDurationInOpenState         how long the circuit stays open before probing the service again
          * @param permittedCallsInHalfOpenState   probe calls allowed while half-open
+         * @param statusCodes                     HTTP response statuses counted as circuit failures
          */
         public record CircuitBreaker(
                         @Min(1) @DefaultValue("20") int slidingWindowSize,
                         @Min(1) @DefaultValue("10") int minimumNumberOfCalls,
                         @DecimalMin("1") @DecimalMax("100") @DefaultValue("50") float failureRateThreshold,
                         @NotNull @DefaultValue("15s") Duration waitDurationInOpenState,
-                        @Min(1) @DefaultValue("5") int permittedCallsInHalfOpenState) {
+                        @Min(1) @DefaultValue("5") int permittedCallsInHalfOpenState,
+                        @NotEmpty @DefaultValue({"INTERNAL_SERVER_ERROR", "BAD_GATEWAY", "SERVICE_UNAVAILABLE",
+                                "GATEWAY_TIMEOUT"}) List<String> statusCodes) {
         }
 
         /**
