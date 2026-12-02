@@ -19,11 +19,13 @@ import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
 import ci.architectjuniors.kobapay.common.security.Role;
 import ci.architectjuniors.kobapay.userwallet.configuration.properties.KeycloakProperties;
 import ci.architectjuniors.kobapay.userwallet.exception.KeycloakException;
+import ci.architectjuniors.kobapay.userwallet.exception.KeycloakUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientException;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 /**
@@ -75,7 +77,7 @@ public class KeycloakAdminClient {
         } catch (WebClientResponseException.Conflict e) {
             throw new DuplicateResourceException(DUPLICATE);
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not create the user in Keycloak", e);
+            throw failure("Could not create the user in Keycloak", e);
         }
 
         try {
@@ -106,7 +108,7 @@ public class KeycloakAdminClient {
         } catch (WebClientResponseException.Conflict e) {
             throw new DuplicateResourceException(DUPLICATE);
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not update the user in Keycloak", e);
+            throw failure("Could not update the user in Keycloak", e);
         }
     }
 
@@ -139,7 +141,7 @@ public class KeycloakAdminClient {
             }
             assignRole(keycloakId, newRole);
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not change the role in Keycloak", e);
+            throw failure("Could not change the role in Keycloak", e);
         }
     }
 
@@ -154,7 +156,7 @@ public class KeycloakAdminClient {
         } catch (WebClientResponseException.NotFound e) {
             log.debug("Keycloak user {} was already deleted", keycloakId);
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not delete the user in Keycloak", e);
+            throw failure("Could not delete the user in Keycloak", e);
         }
     }
 
@@ -168,6 +170,31 @@ public class KeycloakAdminClient {
     }
 
     // ------------------------------------------------------------------ internals
+
+    /**
+     * Builds the exception for a failed call: {@link KeycloakUnavailableException} when the failure is transient
+     * (so that Resilience4j may retry it), a plain {@link KeycloakException} otherwise.
+     */
+    private static KeycloakException failure(String message, WebClientException cause) {
+        return isTransient(cause) ? new KeycloakUnavailableException(message, cause)
+                : new KeycloakException(message, cause);
+    }
+
+    /**
+     * Transient = worth trying again: the request could not be sent or timed out (network, Keycloak starting),
+     * or Keycloak / its proxy answered 429, 502, 503 or 504. Anything else (400, 401, 403, 404, 500...) will
+     * not get better by itself.
+     */
+    private static boolean isTransient(WebClientException cause) {
+        if (cause instanceof WebClientRequestException) {
+            return true;
+        }
+        if (cause instanceof WebClientResponseException response) {
+            int status = response.getStatusCode().value();
+            return status == 429 || status == 502 || status == 503 || status == 504;
+        }
+        return false;
+    }
 
     private void assignRole(String keycloakId, Role role) {
         try {
@@ -185,7 +212,7 @@ public class KeycloakAdminClient {
                     .toBodilessEntity()
                     .block();
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not assign the role " + role + " in Keycloak", e);
+            throw failure("Could not assign the role " + role + " in Keycloak", e);
         }
     }
 
@@ -251,7 +278,7 @@ public class KeycloakAdminClient {
             cachedTokenExpiry = Instant.now().plusSeconds(expiresIn);
             return token;
         } catch (WebClientException e) {
-            throw new KeycloakException("Could not obtain the Keycloak admin token (check the admin client secret)", e);
+            throw failure("Could not obtain the Keycloak admin token (check the admin client secret)", e);
         }
     }
 }

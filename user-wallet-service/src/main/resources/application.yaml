@@ -110,7 +110,9 @@ koba-pay:
     queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:1h}
   keycloak:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
-    timeout: 20s
+    # Connection and read timeout of EACH HTTP call. Keep it well below the time limiter of the account
+    # creation (resilience4j.timelimiter below): one creation makes several Keycloak calls.
+    timeout: 3s
     realm: ${KEYCLOAK_REALM:kobapay}
     # Sign-in of a new user right after the registration (the front-end uses the public client kobapay-web via the gateway)
     login-client-id: kobapay-auth
@@ -130,3 +132,25 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     instance-id: ${spring.application.name}:${server.port:8080}
+
+# Fault tolerance of the WHOLE account creation (Keycloak account + database insert + Keycloak update), see
+# ResilientUserProvisioner. Each attempt is one transaction that is entirely done or entirely undone.
+# Worst case: 3 attempts x 8 s + pauses of 0.3 s and 0.6 s = about 25 s. The gateway time limiter
+# (koba-pay.gateway.resilience.time-limiter) must stay above it, with room for the sign-in made after a registration.
+resilience4j:
+  retry:
+    instances:
+      user-provisioning:
+        max-attempts: 3 # the first attempt + 2 retries
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        # Only transient failures: a duplicate (409), a bad request or a wrong secret never gets better by retrying
+        retry-exceptions:
+          - ci.architectjuniors.kobapay.userwallet.exception.KeycloakUnavailableException
+          - java.util.concurrent.TimeoutException
+  timelimiter:
+    instances:
+      user-provisioning:
+        timeout-duration: 8s # per attempt, for the whole creation
+        cancel-running-future: true
