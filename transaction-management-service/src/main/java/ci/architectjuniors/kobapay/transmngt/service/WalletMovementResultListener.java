@@ -1,6 +1,5 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
-import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -16,8 +15,9 @@ import lombok.extern.slf4j.Slf4j;
  * listener container, see {@code RabbitMqConfiguration}) validated the JWT of the {@code Authorization} header and
  * the {@code result:publish} scope, and put the authentication in the {@code SecurityContext}.
  *
- * <p>A rejected message is not requeued: the result queue has no dead letter exchange, so RabbitMQ drops it. The
- * rejection is logged at ERROR level.
+ * <p>A malformed result can never succeed: it is discarded (logged at ERROR level). Rejecting it would send it to the
+ * dead letter queue, and the retry would bring it back forever. Any other failure makes the listener throw, and
+ * RabbitMQ dead-letters the message.
  */
 @Slf4j
 @Component
@@ -29,8 +29,8 @@ public class WalletMovementResultListener {
     @RabbitListener(queues = MessagingTopology.MOVEMENT_RESULT_QUEUE)
     public void handle(WalletMovementResult result) {
         if (result.reference() == null) {
-            log.error("Movement result rejected: malformed result");
-            throw new AmqpRejectAndDontRequeueException("Movement result rejected: malformed result");
+            log.error("Movement result discarded: malformed result");
+            return;
         }
         resultHandler.handle(result);
     }

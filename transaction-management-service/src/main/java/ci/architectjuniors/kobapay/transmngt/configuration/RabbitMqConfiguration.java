@@ -18,6 +18,9 @@ import ci.architectjuniors.kobapay.common.security.MessageAuthenticator;
 /**
  * {@code @Import} loads the dead letter retry beans (RoutePublisher, replayer, scheduler) explicitly, so they do not
  * depend on the auto-configuration discovery of the shared library.
+ *
+ * <p>The listeners reject a failing message WITHOUT requeue ({@code defaultRequeueRejected=false}): RabbitMQ then
+ * dead-letters it (see {@code MessagingTopology}) and the retry of the sender puts it back later.
  */
 @Configuration
 @Import(DeadLetterRetryAutoConfiguration.class)
@@ -60,7 +63,8 @@ public class RabbitMqConfiguration {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         configurer.configure(factory, connectionFactory);
         factory.setAdviceChain(bearerTokenPreProcessor);
-        factory.setDefaultRequeueRejected(true);
+        // A failed message is dead-lettered by RabbitMQ, not redelivered at once (it would loop without any pause).
+        factory.setDefaultRequeueRejected(false);
         return factory;
     }
 }

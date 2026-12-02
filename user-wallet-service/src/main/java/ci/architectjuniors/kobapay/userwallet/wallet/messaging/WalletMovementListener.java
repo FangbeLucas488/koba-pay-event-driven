@@ -1,6 +1,5 @@
 package ci.architectjuniors.kobapay.userwallet.wallet.messaging;
 
-import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -20,8 +19,9 @@ import lombok.extern.slf4j.Slf4j;
  * {@link WalletMovementProcessor}. It does not sign the body, so what is read from the body is checked again
  * downstream (amount in {@code WalletServiceImpl}, idempotency by reference).
  *
- * <p>A rejected message is not requeued: the command queue has no dead letter exchange, so RabbitMQ drops it. The
- * rejection is logged at ERROR level.
+ * <p>A malformed command can never succeed: it is discarded (logged at ERROR level). Rejecting it would send it to the
+ * dead letter queue, and the retry would bring it back forever. Any other failure makes the listener throw, and
+ * RabbitMQ dead-letters the message.
  */
 @Slf4j
 @Component
@@ -34,9 +34,9 @@ public class WalletMovementListener {
     @RabbitListener(queues = MessagingTopology.MOVEMENT_COMMAND_QUEUE)
     public void handle(WalletMovementCommand command) {
         if (command.reference() == null || command.direction() == null) {
-            // Such a command can never succeed: drop it instead of requeueing it forever
-            log.error("Movement {} rejected: malformed command", command.reference());
-            throw new AmqpRejectAndDontRequeueException("Movement command rejected: malformed command");
+            // Such a command can never succeed: drop it instead of sending it to the dead letter queue forever
+            log.error("Movement {} discarded: malformed command", command.reference());
+            return;
         }
 
         // 1. Apply the movement (as the sender authenticated by the pre-processor)

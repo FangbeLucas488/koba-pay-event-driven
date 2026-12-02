@@ -40,6 +40,14 @@ public record ServiceTokenProperties(
         }
     }
 
+    /**
+     * Same realm and keys, for the tokens obtained by another Keycloak client: the audience and the authorized party
+     * are both that client (the convention of the service tokens of this project).
+     */
+    public ServiceTokenProperties forClient(String clientId) {
+        return new ServiceTokenProperties(issuer, jwkSetUri, clientId, clientId, queueGracePeriod);
+    }
+
     /** The configured key URL, or the standard Keycloak URL derived from the issuer. */
     public String resolvedJwkSetUri() {
         if (jwkSetUri != null && !jwkSetUri.isBlank()) {

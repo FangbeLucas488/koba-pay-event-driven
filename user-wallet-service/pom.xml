@@ -45,7 +45,6 @@
 			<artifactId>kobapay-common</artifactId>
 			<version>0.0.1-SNAPSHOT</version>
 		</dependency>
-
 		<!-- Web, persistence, validation -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -1,6 +1,5 @@
 package ci.architectjuniors.kobapay.transmngt.service;
 
-import org.springframework.amqp.AmqpException;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
 
@@ -50,10 +49,11 @@ public class WalletMovementPublisher {
                 transferRecipientPhone(transaction, direction));
         try {
             // One new access + refresh token pair per message: a refresh token can be used only once.
-            // 5 confirmed attempts on the command queue, then the dead letter queue (see RoutePublisher)
+            // Published to the command queue only: if it cannot keep the message, RabbitMQ dead-letters it
             routePublisher.publish(command, new BearerTokenPostProcessor(serviceTokenProvider.newMessageTokens()));
-        } catch (AmqpException | OAuth2AuthorizationException | IllegalStateException unavailable) {
-            // The broker or Keycloak (service token) is down: the command was NOT sent.
+        } catch (OAuth2AuthorizationException | IllegalStateException unavailable) {
+            // Keycloak (service token) is down: the command was NOT sent. A broker failure is already a
+            // MessagingUnavailableException (RoutePublisher).
             throw new MessagingUnavailableException(
                     "Command " + command.reference() + " could not be published", unavailable);
         }

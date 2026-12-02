@@ -8,7 +8,7 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
-    # The broker answers every publication: needed to know that a full queue refused a message
+    # The broker answers every publication: needed to know that it refused a message
     publisher-confirm-type: correlated
     channel-rpc-timeout: 10s
   security:
@@ -82,8 +82,8 @@ koba-pay:
     server-url: http://localhost:8080
   messaging:
     retry:
-      # Scheduler that moves the messages of the dead letter queue back to the main queue. It never looks at how
-      # full the main queue is: it just tries.
+      # Scheduler that ONLY moves the messages of the dead letter queue back to the main queue (RabbitMQ fills the
+      # dead letter queue by itself). It never looks at how full the main queue is: it just tries.
       enabled: ${MESSAGING_RETRY_ENABLED:true}
       # Pause between the end of a run and the start of the next one
       interval: ${MESSAGING_RETRY_INTERVAL:30s}

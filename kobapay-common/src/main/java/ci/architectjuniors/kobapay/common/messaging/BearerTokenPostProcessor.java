@@ -16,8 +16,9 @@ import lombok.NonNull;
  *
  * <ul>
  *   <li>{@code Authorization: Bearer <access token>}: read by the consumer ({@link BearerTokenPreProcessor});</li>
- *   <li>{@code X-Refresh-Token: <refresh token>}: never read by the consumer. Only the dead letter retry uses it,
- *       to replace an access token that expired while the message was waiting.</li>
+ *   <li>{@code X-Refresh-Token: <refresh token>}: never read by the consumer. Only the sender uses it
+ *       ({@link BearerTokenPreProcessor#renewing}), to replace an access token that expired while the message was
+ *       waiting.</li>
  * </ul>
  *
  * <p>The values are sent as bytes (UTF-8) and not as a {@code String}: a JWT is usually longer than 1024

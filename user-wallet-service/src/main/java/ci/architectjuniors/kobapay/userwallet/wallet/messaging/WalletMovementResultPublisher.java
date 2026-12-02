@@ -23,7 +23,7 @@ public class WalletMovementResultPublisher {
 
     public void publish(WalletMovementResult result) {
         // One new access + refresh token pair per message: a refresh token can be used only once.
-        // 5 confirmed attempts on the result queue, then the dead letter queue (see RoutePublisher)
+        // Published to the result queue only: if it cannot keep the message, RabbitMQ dead-letters it
         routePublisher.publish(result, new BearerTokenPostProcessor(serviceTokenProvider.newMessageTokens()));
         log.debug("Result {} published", result.reference());
     }
