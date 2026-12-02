@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.2</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
 
 	<groupId>ci.architectjuniors.kobapay</groupId>
@@ -20,7 +20,7 @@
 	<properties>
 		<java.version>21</java.version>
 		<!-- Release train that supports Spring Boot 4.1 -->
-		<spring-cloud.version>2026.0.0</spring-cloud.version>
+		<spring-cloud.version>2025.1.2</spring-cloud.version>
 		<resilience4j.version>2.4.0</resilience4j.version>
 		<!-- The MapStruct library and its annotation processor must always share the same version. -->
 		<mapstruct.version>1.6.3</mapstruct.version>
@@ -40,7 +40,8 @@
 	</dependencyManagement>
 
 	<dependencies>
-		<!-- Shared KobaPay library: exceptions, Keycloak token validation, CORS, OpenAPI, DTOs. Run "mvn install" in kobapay-common first. -->
+		<!-- Shared KobaPay library: exceptions, Keycloak token validation, CORS, OpenAPI, DTOs. Run
+		"mvn install" in kobapay-common first. -->
 		<dependency>
 			<groupId>ci.architectjuniors.kobapay</groupId>
 			<artifactId>kobapay-common</artifactId>
