@@ -1,5 +1,9 @@
 package ci.architectjuniors.kobapay.userwallet.service.user;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
 import ci.architectjuniors.kobapay.common.security.Role;
 import ci.architectjuniors.kobapay.userwallet.model.entity.UserEntity;
@@ -9,20 +13,21 @@ import ci.architectjuniors.kobapay.userwallet.service.keycloak.KeycloakAdminClie
 import ci.architectjuniors.kobapay.userwallet.service.keycloak.NewKeycloakUser;
 import ci.architectjuniors.kobapay.userwallet.utils.Identifiers;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * One attempt to create an account, in one database transaction. Retry and time limit are NOT handled here:
- * see {@link ResilientUserProvisioner}, which runs this class once per attempt, and {@link UserProvisioner},
+ * One attempt to create an account, in one database transaction. Retry and time
+ * limit are NOT handled here:
+ * see {@link ResilientUserProvisioner}, which runs this class once per attempt,
+ * and {@link UserProvisioner},
  * the entry point used by the rest of the service.
  *
- * <p>Creates an account in both places: the KobaPay profile and its wallet (database), and the credentials
- * (Keycloak). The database insert comes first because the KobaPay id is sent to Keycloak, which puts it in
- * the tokens. If Keycloak fails the database transaction is rolled back; if the commit fails after Keycloak
+ * <p>
+ * Creates an account in both places: the KobaPay profile and its wallet
+ * (database), and the credentials
+ * (Keycloak). The database insert comes first because the KobaPay id is sent to
+ * Keycloak, which puts it in
+ * the tokens. If Keycloak fails the database transaction is rolled back; if the
+ * commit fails after Keycloak
  * accepted the account, the Keycloak account is deleted again.
  */
 @Component
@@ -38,7 +43,7 @@ public class TransactionalUserProvisioner {
     /** @throws DuplicateResourceException phone number or email already in use */
     @Transactional
     public UserEntity provision(String lastName, String firstName, String phoneNumber, String email,
-                                String password, Role role) {
+            String password, Role role) {
         String phone = Identifiers.normalizePhone(phoneNumber);
         String mail = Identifiers.normalizeEmail(email);
         if (userRepository.existsByPhoneNumber(phone)) {
@@ -74,8 +79,10 @@ public class TransactionalUserProvisioner {
     }
 
     /**
-     * Removes the Keycloak account created by a failed attempt. When the time limiter cancels the attempt, its
-     * thread is interrupted: the flag is cleared during the cleanup (otherwise the HTTP call would be aborted at
+     * Removes the Keycloak account created by a failed attempt. When the time
+     * limiter cancels the attempt, its
+     * thread is interrupted: the flag is cleared during the cleanup (otherwise the
+     * HTTP call would be aborted at
      * once and the account would stay in Keycloak) then set again.
      */
     private void cleanUpKeycloak(String keycloakId) {
