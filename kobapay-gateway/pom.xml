@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
 		<groupId>org.springframework.boot</groupId>
@@ -16,8 +16,9 @@
 	<description>KobaPay Gateway: single entry point, routing, token check, CORS, request id</description>
 	<properties>
 		<java.version>21</java.version>
-		<!-- Release train that supports Spring Boot 4.1 (it decides the Spring Cloud Gateway version) -->
-		<spring-cloud.version>2026.0.0</spring-cloud.version>
+		<!-- Release train that supports Spring Boot 4.1 (it decides the Spring Cloud Gateway
+		version) -->
+		<spring-cloud.version>2025.1.2</spring-cloud.version>
 	</properties>
 
 	<dependencyManagement>
@@ -33,13 +34,15 @@
 	</dependencyManagement>
 
 	<dependencies>
-		<!-- Reactive (Netty) flavour of Spring Cloud Gateway: routes are declared in application.yaml -->
+		<!-- Reactive (Netty) flavour of Spring Cloud Gateway: routes are declared in
+		application.yaml -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
 		</dependency>
 
-		<!-- Eureka client: reads the service registry; also brings the load balancer used by lb:// routes -->
+		<!-- Eureka client: reads the service registry; also brings the load balancer used by lb://
+		routes -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
@@ -68,7 +71,8 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!-- Resilience4j circuit breaker + time limiter, REACTIVE flavour (the gateway runs on WebFlux/Netty) -->
+		<!-- Resilience4j circuit breaker + time limiter, REACTIVE flavour (the gateway runs on
+		WebFlux/Netty) -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-circuitbreaker-reactor-resilience4j</artifactId>

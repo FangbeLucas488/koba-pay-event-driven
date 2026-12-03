@@ -1,6 +1,7 @@
 package ci.architectjuniors.kobapay.common.messaging;
 
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import org.springframework.amqp.AmqpException;
 import org.aopalliance.aop.Advice;
@@ -23,11 +24,12 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>One {@link #replayDeadLetters() run} (started by {@link DeadLetterRetryScheduler}):
  * <ol>
- *   <li>takes the messages of the DLQ one by one, each one inside its own RabbitMQ transaction;</li>
+ *   <li>takes a snapshot of the DLQ depth, then processes at most that many messages, each one inside its own
+ *       RabbitMQ transaction;</li>
  *   <li>sends the message to the main queue, up to {@code max-attempts} times (5 by default). It does NOT look at
  *       how full the main queue is: it just tries;</li>
- *   <li>if all the attempts fail, the message goes back to the DLQ and the run ends. The next run starts again with
- *       a new series of attempts, and so on until the DLQ is empty.</li>
+ *   <li>if all the attempts fail, the message goes back to the DLQ. Messages added to the DLQ during this run wait
+ *       for the next run.</li>
  * </ol>
  *
  * <p>The {@code messageAdvice} given to the constructor wraps step 2 (the move of ONE message). It is where the
@@ -100,9 +102,10 @@ public class DeadLetterReplayer implements DisposableBean {
     public void replayDeadLetters() {
         int handledCount = 0;
         try {
-            while (Boolean.TRUE.equals(transactionTemplate.execute(status -> replayOneMessage()))) {
-                handledCount++;
-            }
+            int messagesAtStart = transactedReceiveTemplate.execute(
+                    channel -> channel.queueDeclarePassive(route.deadLetterQueue()).getMessageCount());
+            handledCount = replaySnapshot(messagesAtStart,
+                    () -> Boolean.TRUE.equals(transactionTemplate.execute(status -> replayOneMessage())));
         } catch (RuntimeException ex) {
             // The failed message is back in the DLQ (rollback): the next run will try again.
             log.warn("Replay from {} stopped, will retry on next run: {}", route.deadLetterQueue(), ex.toString());
@@ -110,6 +113,17 @@ public class DeadLetterReplayer implements DisposableBean {
         if (handledCount > 0) {
             log.info("Handled {} message(s) from {} for {}", handledCount, route.deadLetterQueue(), route.mainQueue());
         }
+    }
+
+    static int replaySnapshot(int messagesAtStart, BooleanSupplier replayOneMessage) {
+        int handledCount = 0;
+        for (int message = 0; message < messagesAtStart; message++) {
+            if (!replayOneMessage.getAsBoolean()) {
+                break;
+            }
+            handledCount++;
+        }
+        return handledCount;
     }
 
     /**
