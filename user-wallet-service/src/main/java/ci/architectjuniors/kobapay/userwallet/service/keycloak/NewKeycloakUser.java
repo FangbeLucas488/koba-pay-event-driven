@@ -1,13 +1,15 @@
 package ci.architectjuniors.kobapay.userwallet.service.keycloak;
 
+import java.util.UUID;
+
 import ci.architectjuniors.kobapay.common.security.Role;
 
 /**
  * What KobaPay hands over to Keycloak when an account is created: only what authentication needs
- * (username = normalized phone number, email, password, role). Names stay in the KobaPay database.
- * The KobaPay id does not exist yet at this point: it is sent afterwards, see {@link KeycloakAdminClient#updateUser}.
+ * (username = normalized phone number, email, password, role) plus a private provisioning marker used to
+ * reconcile a create request whose response was lost. Names stay in the KobaPay database.
  */
-public record NewKeycloakUser(String phoneNumber, String email, String password, Role role) {
+public record NewKeycloakUser(String phoneNumber, String email, String password, Role role, UUID provisioningId) {
 
     @Override
     public String toString() { // never expose the password in logs

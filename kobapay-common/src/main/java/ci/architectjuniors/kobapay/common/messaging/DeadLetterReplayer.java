@@ -1,36 +1,39 @@
 package ci.architectjuniors.kobapay.common.messaging;
 
-import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.amqp.AmqpException;
+import org.aopalliance.aop.Advice;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageListener;
 import org.springframework.amqp.rabbit.connection.AbstractConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.transaction.RabbitTransactionManager;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.DisposableBean;
-import org.springframework.security.authentication.AuthenticationServiceException;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import ci.architectjuniors.kobapay.common.security.ServiceTokens;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Moves the messages parked in the dead letter queue (DLQ) back to the main queue.
+ * Moves the messages RabbitMQ parked in the dead letter queue (DLQ) back to the main queue. That is all it does: it
+ * neither reads nor checks the tokens of the messages.
  *
  * <p>One {@link #replayDeadLetters() run} (started by {@link DeadLetterRetryScheduler}):
  * <ol>
  *   <li>takes the messages of the DLQ one by one, each one inside its own RabbitMQ transaction;</li>
- *   <li>if the access token of the message waited longer than the queue grace period, replaces its tokens (see
- *       {@link OwnTokenRefresher});</li>
  *   <li>sends the message to the main queue, up to {@code max-attempts} times (5 by default). It does NOT look at
  *       how full the main queue is: it just tries;</li>
  *   <li>if all the attempts fail, the message goes back to the DLQ and the run ends. The next run starts again with
  *       a new series of attempts, and so on until the DLQ is empty.</li>
  * </ol>
+ *
+ * <p>The {@code messageAdvice} given to the constructor wraps step 2 (the move of ONE message). It is where the
+ * caller plugs the token handling ({@link BearerTokenPreProcessor#renewing}); this class does not know what it does.
+ * An advice can skip a message (it is then removed from the DLQ without being sent) or throw (the transaction rolls
+ * back and the message stays in the DLQ).
  *
  * <p>Why no message is ever lost: the message is read from the DLQ inside a transaction, so it is only removed from
  * the DLQ when the transaction commits. The commit happens AFTER the broker confirmed the republication. If anything
@@ -50,20 +53,23 @@ import lombok.extern.slf4j.Slf4j;
 public class DeadLetterReplayer implements DisposableBean {
 
     private final DeadLetterRoute route;
-    private final OwnTokenRefresher tokenRefresher;
     private final RoutePublisher routePublisher;
     private final DeadLetterRetryProperties properties;
     /** Reads the DLQ; "channelTransacted" means the read is acknowledged only when the transaction commits. */
     private final RabbitTemplate transactedReceiveTemplate;
     private final TransactionTemplate transactionTemplate;
+    /** Moves ONE message to the main queue, wrapped in the advice given to the constructor. */
+    private final MessageListener messageMover;
     /** Factory dedicated to the transactional read of the DLQ (publisher confirms off). */
     private final CachingConnectionFactory receiveConnectionFactory;
 
+    /**
+     * @param messageAdvice advice wrapped around the move of each message (e.g. a {@link BearerTokenPreProcessor})
+     */
     // Written by hand (no Lombok): three fields are built from the ConnectionFactory.
-    public DeadLetterReplayer(DeadLetterRoute route, OwnTokenRefresher tokenRefresher, RoutePublisher routePublisher,
-                              DeadLetterRetryProperties properties, ConnectionFactory connectionFactory) {
+    public DeadLetterReplayer(DeadLetterRoute route, RoutePublisher routePublisher, DeadLetterRetryProperties properties,
+                              ConnectionFactory connectionFactory, Advice messageAdvice) {
         this.route = route;
-        this.tokenRefresher = tokenRefresher;
         this.routePublisher = routePublisher;
         this.properties = properties;
         // Same broker and credentials (shared RabbitMQ client factory), but no publisher confirms.
@@ -74,6 +80,15 @@ public class DeadLetterReplayer implements DisposableBean {
         this.transactedReceiveTemplate.setChannelTransacted(true);
         // Not a Spring bean on purpose: a second transaction manager bean would disable the JPA one.
         this.transactionTemplate = new TransactionTemplate(new RabbitTransactionManager(receiveConnectionFactory));
+        this.messageMover = adviseMover(this::publishWithAttempts, messageAdvice);
+    }
+
+    private static MessageListener adviseMover(MessageListener mover, Advice advice) {
+        ProxyFactory proxyFactory = new ProxyFactory();
+        proxyFactory.setInterfaces(MessageListener.class);
+        proxyFactory.setTarget(mover);
+        proxyFactory.addAdvice(advice);
+        return (MessageListener) proxyFactory.getProxy();
     }
 
     @Override
@@ -83,54 +98,34 @@ public class DeadLetterReplayer implements DisposableBean {
 
     /** One run of the job. Never throws: whatever goes wrong, the messages stay in the DLQ for the next run. */
     public void replayDeadLetters() {
-        int replayedCount = 0;
+        int handledCount = 0;
         try {
             while (Boolean.TRUE.equals(transactionTemplate.execute(status -> replayOneMessage()))) {
-                replayedCount++;
+                handledCount++;
             }
         } catch (RuntimeException ex) {
             // The failed message is back in the DLQ (rollback): the next run will try again.
             log.warn("Replay from {} stopped, will retry on next run: {}", route.deadLetterQueue(), ex.toString());
         }
-        if (replayedCount > 0) {
-            log.info("Replayed {} message(s) from {} to {}", replayedCount, route.deadLetterQueue(), route.mainQueue());
+        if (handledCount > 0) {
+            log.info("Handled {} message(s) from {} for {}", handledCount, route.deadLetterQueue(), route.mainQueue());
         }
     }
 
     /**
-     * Takes the first message of the DLQ and sends it back to the main queue (runs inside a transaction).
+     * Takes the first message of the DLQ and hands it to the mover (runs inside a transaction).
      *
-     * @return false if the DLQ is empty, true if a message was taken (replayed, or dropped because its token is forged)
-     * @throws AmqpException                  if every attempt was refused: rolls the transaction back
-     * @throws AuthenticationServiceException if Keycloak is unreachable: rolls the transaction back
+     * @return false if the DLQ is empty, true if a message was taken (moved, or skipped by the advice)
+     * @throws RuntimeException if the move failed (every attempt refused, or the advice threw): rolls the
+     *                          transaction back, the message stays in the DLQ
      */
     private boolean replayOneMessage() {
         Message message = transactedReceiveTemplate.receive(route.deadLetterQueue());
         if (message == null) {
             return false;
         }
-        try {
-            replaceTokensIfTooOld(message);
-        } catch (AuthenticationServiceException keycloakUnavailable) {
-            throw keycloakUnavailable;
-        } catch (AuthenticationException forgedOrMissingToken) {
-            // Committing the transaction removes the message from the DLQ for good.
-            log.error("Dropping a message of {}: its token is invalid ({})",
-                    route.deadLetterQueue(), forgedOrMissingToken.getMessage());
-            return true;
-        }
-        publishWithAttempts(message);
+        messageMover.onMessage(message);
         return true;
-    }
-
-    private void replaceTokensIfTooOld(Message message) {
-        Object authorization = message.getMessageProperties().getHeader(BearerTokenPostProcessor.AUTHORIZATION_HEADER);
-        Object refreshToken = message.getMessageProperties().getHeader(BearerTokenPostProcessor.REFRESH_TOKEN_HEADER);
-        Optional<ServiceTokens> newTokens = tokenRefresher.refreshIfExpired(authorization, refreshToken);
-        newTokens.ifPresent(tokens -> {
-            new BearerTokenPostProcessor(tokens).postProcessMessage(message);
-            log.info("Tokens of a message of {} replaced before the replay", route.deadLetterQueue());
-        });
     }
 
     private void publishWithAttempts(Message message) {

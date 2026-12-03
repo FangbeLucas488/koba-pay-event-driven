@@ -46,6 +46,42 @@ server:
 koba-pay:
   gateway:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+    # Fault tolerance applied by ServiceIdRouteDefinitionLocator to every route that targets a microservice
+    # (the Keycloak pass-through routes are not concerned).
+    resilience:
+      retry:
+        # Extra attempts after the first one. Only the listed methods are retried: never POST/PUT/PATCH/DELETE,
+        # a replayed request could execute a money movement twice.
+        retries: ${GATEWAY_RETRY_RETRIES:2}
+        methods: GET
+        statuses:
+          - TOO_MANY_REQUESTS
+          - INTERNAL_SERVER_ERROR
+          - BAD_GATEWAY
+          - SERVICE_UNAVAILABLE
+          - GATEWAY_TIMEOUT
+        exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+        first-backoff: 300ms
+        max-backoff: 600ms
+        factor: 2
+      circuit-breaker:
+        # One circuit breaker PER service: a failing service never cuts the others off
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50 # % of failed calls that opens the circuit
+        wait-duration-in-open-state: 15s
+        permitted-calls-in-half-open-state: 5
+        status-codes:
+          - INTERNAL_SERVER_ERROR
+          - BAD_GATEWAY
+          - SERVICE_UNAVAILABLE
+          - GATEWAY_TIMEOUT
+      time-limiter:
+        # Total time given to ONE client request, retries included. Keep it above what the slowest service
+        # may legitimately need (user-wallet-service: account creation with its own retries, about 25 s at worst).
+        timeout: ${GATEWAY_TIME_LIMITER_TIMEOUT:40s}
 
 eureka:
   client:

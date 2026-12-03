@@ -85,7 +85,7 @@ public class UserServiceImpl implements UserService {
 
         // Keycloak holds the login data and the role put in the tokens: keep it in sync.
         if (user.getKeycloakId() != null) {
-            keycloak.updateUser(user.getKeycloakId(), user.getId(), phone, email);
+            keycloak.updateUser(user.getKeycloakId(), user.getId(), phone, email, user.getProvisioningId());
             if (previousRole != request.role()) {
                 keycloak.replaceRole(user.getKeycloakId(), request.role());
             }

@@ -4,15 +4,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.function.Supplier;
 
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -38,8 +35,7 @@ import lombok.RequiredArgsConstructor;
  *
  * <p>The result is a regular {@link Authentication} whose authorities are the token scopes ({@code SCOPE_xxx}),
  * so the consumer protects its business methods with {@code @PreAuthorize("hasAuthority('SCOPE_xxx')")}, exactly like
- * the HTTP routes. Run those methods through {@link #callAs} / {@link #runAs} so that the authentication is
- * available in the {@code SecurityContext} for the time of the call.
+ * the HTTP routes.
  *
  * <p>Failures are the standard Spring Security ones:
  * <ul>
@@ -59,7 +55,10 @@ public class MessageAuthenticator {
 
     private static final String AUTHORIZED_PARTY_CLAIM = "azp";
 
-    private final AuthenticationManager authenticationManager;
+    /** Full validation: signature, issuer, audience, authorized party and expiry (with the queue grace period). */
+    private final AuthenticationManager withinGracePeriod;
+    /** Same validation WITHOUT the expiry: tells a token that is merely too old from a forged one. */
+    private final AuthenticationManager ignoringExpiry;
 
     /**
      * Builds an authenticator checking the RS256 signature (realm public keys), the issuer, the audience, the
@@ -69,20 +68,21 @@ public class MessageAuthenticator {
      */
     public static MessageAuthenticator fromProperties(ServiceTokenProperties properties,
                                                       Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
-        return of(decoder(properties, new JwtTimestampValidator(properties.queueGracePeriod())), converter);
+        OAuth2TokenValidator<Jwt> acceptAnyAge = jwt -> OAuth2TokenValidatorResult.success();
+        return of(decoder(properties, new JwtTimestampValidator(properties.queueGracePeriod())),
+                decoder(properties, acceptAnyAge), converter);
     }
 
     /**
-     * Same checks as {@link #fromProperties} (signature, issuer, audience, authorized party) EXCEPT the expiry.
+     * Builds an authenticator around any pair of decoders (used by {@link #fromProperties} and by the tests).
      *
-     * <p>Only for the dead letter retry: a message that waited in a dead letter queue carries a token that has
-     * expired. The retry proves the message really comes from this service (everything but the age of the token),
-     * then replaces the token by a fresh one. The consumers never use this authenticator.
+     * @param withinGracePeriodDecoder decoder that rejects a token expired for longer than the grace period
+     * @param ignoringExpiryDecoder    same decoder, but accepting a token of any age
      */
-    public static MessageAuthenticator fromPropertiesIgnoringExpiry(ServiceTokenProperties properties,
-                                                                    Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
-        OAuth2TokenValidator<Jwt> acceptAnyAge = jwt -> OAuth2TokenValidatorResult.success();
-        return of(decoder(properties, acceptAnyAge), converter);
+    public static MessageAuthenticator of(JwtDecoder withinGracePeriodDecoder, JwtDecoder ignoringExpiryDecoder,
+                                          Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+        return new MessageAuthenticator(manager(withinGracePeriodDecoder, converter),
+                manager(ignoringExpiryDecoder, converter));
     }
 
     private static NimbusJwtDecoder decoder(ServiceTokenProperties properties,
@@ -97,12 +97,11 @@ public class MessageAuthenticator {
         return decoder;
     }
 
-    /** Builds an authenticator around any decoder (used by {@link #fromProperties} and by the tests). */
-    public static MessageAuthenticator of(JwtDecoder decoder,
-                                          Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
+    private static AuthenticationManager manager(JwtDecoder decoder,
+                                                 Converter<Jwt, ? extends AbstractAuthenticationToken> converter) {
         JwtAuthenticationProvider provider = new JwtAuthenticationProvider(decoder);
         provider.setJwtAuthenticationConverter(converter);
-        return new MessageAuthenticator(new ProviderManager(provider));
+        return new ProviderManager(provider);
     }
 
     /**
@@ -113,29 +112,21 @@ public class MessageAuthenticator {
      * @throws org.springframework.security.core.AuthenticationException see the class documentation
      */
     public Authentication authenticate(Object authorizationHeader) {
-        String token = extractBearerToken(authorizationHeader);
-        return authenticationManager.authenticate(new BearerTokenAuthenticationToken(token));
+        return withinGracePeriod.authenticate(bearerToken(authorizationHeader));
     }
 
-    /** Runs {@code action} with {@code authentication} in the {@code SecurityContext}, then always clears it. */
-    public static <T> T callAs(Authentication authentication, Supplier<T> action) {
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-        try {
-            return action.get();
-        } finally {
-            // The listener thread is reused: never leave this context for the next message.
-            SecurityContextHolder.clearContext();
-        }
+    /**
+     * Same checks as {@link #authenticate} EXCEPT the expiry. It succeeds for a genuine token of any age, so a
+     * caller that just saw {@link #authenticate} fail can tell "too old" (this call succeeds) from "forged" (it fails).
+     *
+     * @throws org.springframework.security.core.AuthenticationException see the class documentation
+     */
+    public Authentication authenticateIgnoringExpiry(Object authorizationHeader) {
+        return ignoringExpiry.authenticate(bearerToken(authorizationHeader));
     }
 
-    /** Same as {@link #callAs} for an action without result. */
-    public static void runAs(Authentication authentication, Runnable action) {
-        callAs(authentication, () -> {
-            action.run();
-            return null;
-        });
+    private static BearerTokenAuthenticationToken bearerToken(Object authorizationHeader) {
+        return new BearerTokenAuthenticationToken(extractBearerToken(authorizationHeader));
     }
 
     private static String extractBearerToken(Object header) {

@@ -1,11 +1,15 @@
 package ci.architectjuniors.kobapay.common.messaging;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.Authentication;
@@ -15,55 +19,148 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import ci.architectjuniors.kobapay.common.security.MessageAuthenticator;
+import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
+import ci.architectjuniors.kobapay.common.security.ServiceTokens;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Consumer side of {@link BearerTokenPostProcessor}: authenticates a message BEFORE any listener code runs.
+ * Everything about the token of a message happens here, BEFORE any listener (or any other code) handles it. It is an
+ * advice: registered in the {@code adviceChain} of a listener container, or wrapped around any {@code MessageListener}.
  *
- * <p>It is registered in the {@code adviceChain} of the listener container factory, so it wraps every listener call:
+ * <p>For each message:
  * <ol>
- *   <li>reads the {@code Authorization: Bearer ...} header;</li>
- *   <li>validates the JWT with OAuth2 (signature, issuer, audience, authorized party, expiry with the queue grace
- *       period) through {@link MessageAuthenticator};</li>
+ *   <li>reads {@code Authorization: Bearer ...} and validates the JWT with OAuth2 (signature, issuer, audience,
+ *       authorized party, expiry with the queue grace period) through {@link MessageAuthenticator};</li>
+ *   <li>if the token is genuine but expired for longer than the queue grace period:
+ *       <ul>
+ *         <li><b>renewing</b> pre-processor ({@link #renewing}): asks {@link ServiceTokenProvider} for new tokens,
+ *             writes them in the message, and carries on;</li>
+ *         <li>other pre-processor: the message is rejected without requeue, so that RabbitMQ dead-letters it. The
+ *             sender will renew its tokens when it puts it back (see below);</li>
+ *       </ul></li>
  *   <li>checks that the token holds the scopes the queue requires;</li>
- *   <li>puts the authentication in the {@code SecurityContext} for the time of the listener call (so that
+ *   <li>puts the authentication in the {@code SecurityContext} for the time of the call (so that
  *       {@code @PreAuthorize} on the business beans works exactly like on an HTTP route), then always clears it.</li>
  * </ol>
- * The listener itself therefore contains no token handling at all.
+ *
+ * <p>Why two kinds: Keycloak binds a refresh token to the client that obtained it, so only the SENDER of a message can
+ * renew its tokens. The consumer therefore uses the plain pre-processor (it cannot renew, it dead-letters), and the
+ * sender puts a renewing one in front of the retry that moves its dead letter queue back to the main queue.
  *
  * <p>Outcomes:
  * <ul>
- *   <li>missing/invalid token or missing scope: the message is rejected WITHOUT requeue (a forged message must not
- *       loop forever) and the rejection is logged at ERROR level;</li>
- *   <li>token impossible to check (Keycloak keys not downloadable): the exception propagates and the message is
- *       redelivered, because it is not the sender's fault;</li>
+ *   <li>forged, malformed or missing token, missing scope: the message is DISCARDED (acknowledged, never handled) and
+ *       logged at ERROR level. It must not be dead-lettered, otherwise the retry would bring it back forever;</li>
+ *   <li>token impossible to check or to renew (Keycloak unreachable): the exception propagates and the message is not
+ *       lost (dead-lettered by the container, or left in its dead letter queue by the retry);</li>
  *   <li>{@link AccessDeniedException} raised by a {@code @PreAuthorize} deeper in the business code (finer scope,
- *       e.g. {@code wallet:debit}): rejected without requeue as well.</li>
+ *       e.g. {@code wallet:debit}): discarded as well.</li>
  * </ul>
  */
 @Slf4j
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class BearerTokenPreProcessor implements MethodInterceptor {
 
     private static final String SCOPE_AUTHORITY_PREFIX = "SCOPE_";
 
     private final MessageAuthenticator authenticator;
+    /** Renews the tokens of a message that is too old; {@code null} when this pre-processor cannot renew them. */
+    private final ServiceTokenProvider tokenProvider;
     private final Set<String> requiredScopes;
 
     /**
+     * Pre-processor of a consumer: it cannot renew tokens, a message that is too old is dead-lettered.
+     *
      * @param authenticator  validates the JWT of the message
      * @param requiredScopes scopes (without the {@code SCOPE_} prefix) that EVERY message of the queue must carry
      */
     public BearerTokenPreProcessor(MessageAuthenticator authenticator, String... requiredScopes) {
-        this.authenticator = authenticator;
-        this.requiredScopes = Set.of(requiredScopes);
+        this(authenticator, null, Set.of(requiredScopes));
+    }
+
+    /**
+     * Pre-processor of a sender, for the messages it published itself: a token that is too old is replaced.
+     *
+     * @param authenticator validates the tokens this service obtained from Keycloak
+     * @param tokenProvider source of the new tokens
+     */
+    public static BearerTokenPreProcessor renewing(MessageAuthenticator authenticator,
+                                                   ServiceTokenProvider tokenProvider) {
+        return new BearerTokenPreProcessor(authenticator, Objects.requireNonNull(tokenProvider), Set.of());
     }
 
     @Override
     public Object invoke(MethodInvocation invocation) throws Throwable {
         Message message = findMessage(invocation.getArguments());
-        Authentication sender = authenticate(message);
-        requireScopes(sender, message);
 
+        Optional<Authentication> sender = authenticate(message);
+        if (sender.isEmpty()) {
+            return null;
+        }
+        Optional<String> missingScope = findMissingScope(sender.get());
+        if (missingScope.isPresent()) {
+            return discard("missing scope " + missingScope.get(), message);
+        }
+        return proceedAs(sender.get(), invocation, message);
+    }
+
+    /** @return the authenticated sender, or empty when the message was discarded */
+    private Optional<Authentication> authenticate(Message message) {
+        Object authorization = message.getMessageProperties().getHeader(BearerTokenPostProcessor.AUTHORIZATION_HEADER);
+        try {
+            return Optional.of(authenticator.authenticate(authorization));
+        } catch (AuthenticationServiceException unavailable) {
+            throw unavailable;
+        } catch (AuthenticationException notAccepted) {
+            return handleNotAccepted(message, authorization, notAccepted);
+        }
+    }
+
+    /** The token was not accepted: it is either genuine but too old, or not genuine at all. */
+    private Optional<Authentication> handleNotAccepted(Message message, Object authorization,
+                                                       AuthenticationException notAccepted) {
+        try {
+            authenticator.authenticateIgnoringExpiry(authorization);
+        } catch (AuthenticationServiceException unavailable) {
+            throw unavailable;
+        } catch (AuthenticationException forged) {
+            discard("invalid or missing token (" + forged.getMessage() + ")", message);
+            return Optional.empty();
+        }
+        if (tokenProvider == null) {
+            throw rejectWithoutRequeue("token expired for longer than the queue grace period", message);
+        }
+        return Optional.of(renewTokens(message));
+    }
+
+    private Authentication renewTokens(Message message) {
+        MessageProperties properties = message.getMessageProperties();
+        Object refreshHeader = properties.getHeader(BearerTokenPostProcessor.REFRESH_TOKEN_HEADER);
+        ServiceTokens renewed = tokenProvider.renewTokens(
+                refreshHeader == null ? null : MessageAuthenticator.asText(refreshHeader));
+        new BearerTokenPostProcessor(renewed).postProcessMessage(message);
+        log.info("Tokens of message {} (queue {}) renewed", properties.getMessageId(), properties.getConsumerQueue());
+        try {
+            return authenticator.authenticate(properties.getHeader(BearerTokenPostProcessor.AUTHORIZATION_HEADER));
+        } catch (AuthenticationException notAccepted) {
+            // The token comes from Keycloak: refusing it is a configuration problem, not a reason to lose the message.
+            throw new AuthenticationServiceException("A renewed token was not accepted: " + notAccepted.getMessage(),
+                    notAccepted);
+        }
+    }
+
+    private Optional<String> findMissingScope(Authentication sender) {
+        Set<String> granted = sender.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+        return requiredScopes.stream()
+                .filter(scope -> !granted.contains(SCOPE_AUTHORITY_PREFIX + scope))
+                .findFirst();
+    }
+
+    private Object proceedAs(Authentication sender, MethodInvocation invocation, Message message) throws Throwable {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(sender);
         SecurityContextHolder.setContext(context);
@@ -71,34 +168,12 @@ public class BearerTokenPreProcessor implements MethodInterceptor {
             return invocation.proceed();
         } catch (Throwable failure) {
             if (isCausedByAccessDenied(failure)) {
-                throw reject("missing scope", message);
+                return discard("missing scope (access denied by the business code)", message);
             }
             throw failure;
         } finally {
             // The listener thread is reused: never leave this context for the next message.
             SecurityContextHolder.clearContext();
-        }
-    }
-
-    private Authentication authenticate(Message message) {
-        Object authorization = message.getMessageProperties().getHeader(BearerTokenPostProcessor.AUTHORIZATION_HEADER);
-        try {
-            return authenticator.authenticate(authorization);
-        } catch (AuthenticationServiceException unavailable) {
-            throw unavailable;
-        } catch (AuthenticationException invalid) {
-            throw reject("invalid or missing token (" + invalid.getMessage() + ")", message);
-        }
-    }
-
-    private void requireScopes(Authentication sender, Message message) {
-        Set<String> granted = sender.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(java.util.stream.Collectors.toSet());
-        for (String scope : requiredScopes) {
-            if (!granted.contains(SCOPE_AUTHORITY_PREFIX + scope)) {
-                throw reject("missing scope " + scope, message);
-            }
         }
     }
 
@@ -121,8 +196,16 @@ public class BearerTokenPreProcessor implements MethodInterceptor {
         return false;
     }
 
-    private static AmqpRejectAndDontRequeueException reject(String reason, Message message) {
-        log.error("Message {} (routing key {}) rejected: {}", message.getMessageProperties().getMessageId(),
+    /** Skips the message: returning normally without proceeding makes the container acknowledge it. */
+    private static Object discard(String reason, Message message) {
+        log.error("Message {} (routing key {}) discarded: {}", message.getMessageProperties().getMessageId(),
+                message.getMessageProperties().getReceivedRoutingKey(), reason);
+        return null;
+    }
+
+    private static AmqpRejectAndDontRequeueException rejectWithoutRequeue(String reason, Message message) {
+        log.warn("Message {} (routing key {}) rejected, RabbitMQ will dead-letter it: {}",
+                message.getMessageProperties().getMessageId(),
                 message.getMessageProperties().getReceivedRoutingKey(), reason);
         return new AmqpRejectAndDontRequeueException("Message rejected: " + reason);
     }

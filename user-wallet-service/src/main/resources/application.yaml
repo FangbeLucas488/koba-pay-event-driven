@@ -8,7 +8,7 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     # Fail fast when the broker is unreachable (defaults: 60 s and 10 min) instead of freezing an HTTP request
     connection-timeout: 5s
-    # The broker answers every publication: needed to know that a full queue refused a message
+    # The broker answers every publication: needed to know that it refused a message
     publisher-confirm-type: correlated
     channel-rpc-timeout: 10s
   security:
@@ -82,8 +82,8 @@ koba-pay:
     server-url: http://localhost:8080
   messaging:
     retry:
-      # Scheduler that moves the messages of the dead letter queue back to the main queue. It never looks at how
-      # full the main queue is: it just tries.
+      # Scheduler that ONLY moves the messages of the dead letter queue back to the main queue (RabbitMQ fills the
+      # dead letter queue by itself). It never looks at how full the main queue is: it just tries.
       enabled: ${MESSAGING_RETRY_ENABLED:true}
       # Pause between the end of a run and the start of the next one
       interval: ${MESSAGING_RETRY_INTERVAL:30s}
@@ -110,7 +110,9 @@ koba-pay:
     queue-grace-period: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:1h}
   keycloak:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
-    timeout: 20s
+    # Timeout of each HTTP call. An account creation can make six sequential Keycloak calls on a cold token with
+    # reconciliation, so keep this short enough to fit the 8-second whole-attempt time limiter below.
+    timeout: 1s
     realm: ${KEYCLOAK_REALM:kobapay}
     # Sign-in of a new user right after the registration (the front-end uses the public client kobapay-web via the gateway)
     login-client-id: kobapay-auth
@@ -130,3 +132,25 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     instance-id: ${spring.application.name}:${server.port:8080}
+
+# Fault tolerance of the WHOLE account creation (Keycloak account + database insert + Keycloak update), see
+# ResilientUserProvisioner. Each attempt is one transaction that is entirely done or entirely undone.
+# Worst case: 3 attempts x 8 s + pauses of 0.3 s and 0.6 s = about 25 s. The gateway time limiter
+# (koba-pay.gateway.resilience.time-limiter) must stay above it, with room for the sign-in made after a registration.
+resilience4j:
+  retry:
+    instances:
+      user-provisioning:
+        max-attempts: 3 # the first attempt + 2 retries
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        # Only transient failures: a duplicate (409), a bad request or a wrong secret never gets better by retrying
+        retry-exceptions:
+          - ci.architectjuniors.kobapay.userwallet.exception.KeycloakUnavailableException
+          - java.util.concurrent.TimeoutException
+  timelimiter:
+    instances:
+      user-provisioning:
+        timeout-duration: 8s # per attempt, for the whole creation
+        cancel-running-future: true
