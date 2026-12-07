@@ -110,6 +110,12 @@
 			<artifactId>spring-boot-starter-aspectj</artifactId>
 		</dependency>
 
+		<!-- Observability: OpenTelemetry tracing exported over OTLP (see compose/ for the Zipkin stack) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+
 		<!-- Documentation -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
