@@ -14,6 +14,7 @@ import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Retry and time limiter around the WHOLE account creation: Keycloak account, database insert (profile + wallet
@@ -32,6 +33,7 @@ import lombok.RequiredArgsConstructor;
  * <p>The annotations only work through the Spring proxy: call this bean from another bean (see
  * {@link UserProvisioner}), never from this class.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ResilientUserProvisioner {
@@ -46,6 +48,7 @@ public class ResilientUserProvisioner {
     @TimeLimiter(name = PROVISIONING)
     public CompletableFuture<UserEntity> provision(UUID provisioningId, String lastName, String firstName,
                                                    String phoneNumber, String email, String password, Role role) {
+        log.info("PROVISIONING attempt started | provisioningId={}", provisioningId);
         CompletableFuture<UserEntity> result = new CompletableFuture<>();
         Future<?> attempt = executor.submit(() -> {
             try {

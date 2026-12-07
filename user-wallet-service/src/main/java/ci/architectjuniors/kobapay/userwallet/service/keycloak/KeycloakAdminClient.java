@@ -30,8 +30,10 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 /**
- * User administration in Keycloak (Admin REST API), authenticated as the service account of the admin
- * client. Keycloak is the owner of the credentials: the password is sent once at creation and never stored
+ * User administration in Keycloak (Admin REST API), authenticated as the
+ * service account of the admin
+ * client. Keycloak is the owner of the credentials: the password is sent once
+ * at creation and never stored
  * in KobaPay.
  */
 @Slf4j
@@ -41,9 +43,8 @@ public class KeycloakAdminClient {
 
     private static final ParameterizedTypeReference<Map<String, Object>> MAP = new ParameterizedTypeReference<>() {
     };
-    private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST_OF_MAPS =
-            new ParameterizedTypeReference<>() {
-            };
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST_OF_MAPS = new ParameterizedTypeReference<>() {
+    };
     private static final String DUPLICATE = "Téléphone ou email déjà utilisé";
 
     private final WebClient webClient;
@@ -53,19 +54,24 @@ public class KeycloakAdminClient {
     private Instant cachedTokenExpiry = Instant.EPOCH;
 
     /**
-     * Creates the account (enabled, permanent password, role) and returns its Keycloak id. If the role can
-     * not be assigned, the half-created account is removed so no orphan stays behind.
+     * Creates the account (enabled, permanent password, role) and returns its
+     * Keycloak id. If the role can
+     * not be assigned, the half-created account is removed so no orphan stays
+     * behind.
      *
-     * @throws DuplicateResourceException phone number (username) or email already used in Keycloak
+     * @throws DuplicateResourceException phone number (username) or email already
+     *                                    used in Keycloak
      */
     public String createUser(NewKeycloakUser user) {
-        Map<String, Object> body = profileBody(null, user.phoneNumber(), user.email(), user.provisioningId());
+        Map<String, Object> body = profileBody(null, user.phoneNumber(), user.email(), user.provisioningId(),
+                user.lastName(), user.firstName());
         body.put("username", user.phoneNumber());
         body.put("enabled", true);
         body.put("emailVerified", true);
         body.put("credentials", List.of(Map.of("type", "password", "value", user.password(), "temporary", false)));
 
         String keycloakId;
+        ExistingUser existing = null;
         try {
             ResponseEntity<Void> response = webClient.post().uri(properties.adminPath() + "/users")
                     .header(HttpHeaders.AUTHORIZATION, bearer())
@@ -76,29 +82,42 @@ public class KeycloakAdminClient {
                     .block();
             keycloakId = idFromLocation(response == null ? null : response.getHeaders().getLocation());
         } catch (WebClientResponseException.Conflict e) {
-            keycloakId = findExistingUser(user);
-            if (keycloakId == null) {
+            existing = findExistingUser(user);
+            if (existing == null) {
                 throw new DuplicateResourceException(DUPLICATE);
             }
+            keycloakId = existing.id();
         } catch (WebClientException e) {
             if (!isTransient(e)) {
                 throw failure("Could not create the user in Keycloak", e);
             }
-            keycloakId = findExistingUser(user);
-            if (keycloakId == null) {
+            existing = findExistingUser(user);
+            if (existing == null) {
                 throw failure("Could not create the user in Keycloak", e);
             }
+            keycloakId = existing.id();
         }
         if (keycloakId == null) {
-            keycloakId = findExistingUser(user);
-            if (keycloakId == null) {
+            existing = findExistingUser(user);
+            if (existing == null) {
                 throw new KeycloakUnavailableException(
                         "Keycloak did not return the location of the new user", null);
             }
+            keycloakId = existing.id();
         }
 
         try {
-            assignRole(keycloakId, user.role());
+            if (existing != null && !existing.sameAttempt()) {
+                // Orphan of an earlier interrupted creation (the caller already checked that
+                // the KobaPay database
+                // has no such user): take it over with the credentials and role of THIS
+                // request.
+                log.warn("Adopting orphan Keycloak user {} left by an earlier failed creation", keycloakId);
+                resetPassword(keycloakId, user.password());
+                replaceRole(keycloakId, user.role());
+            } else {
+                assignRole(keycloakId, user.role());
+            }
         } catch (RuntimeException e) {
             deleteQuietly(keycloakId);
             throw e;
@@ -107,13 +126,17 @@ public class KeycloakAdminClient {
     }
 
     /**
-     * Updates the login data (phone number, email) and the KobaPay id. The password is never changed here.
-     * Keycloak replaces ALL the attributes of the user, so {@code userId} must always be sent: leaving it out
-     * would erase the {@code user_id} claim from the next tokens. The provisioning marker must also be retained
+     * Updates the login data (phone number, email) and the KobaPay id. The password
+     * is never changed here.
+     * Keycloak replaces ALL the attributes of the user, so {@code userId} must
+     * always be sent: leaving it out
+     * would erase the {@code user_id} claim from the next tokens. The provisioning
+     * marker must also be retained
      * while a registration is being completed.
      */
-    public void updateUser(String keycloakId, Long userId, String phoneNumber, String email, UUID provisioningId) {
-        Map<String, Object> body = profileBody(userId, phoneNumber, email, provisioningId);
+    public void updateUser(String keycloakId, Long userId, String phoneNumber, String email, UUID provisioningId,
+            String lastName, String firstName) {
+        Map<String, Object> body = profileBody(userId, phoneNumber, email, provisioningId, lastName, firstName);
         body.put("username", phoneNumber);
         try {
             webClient.put().uri(properties.adminPath() + "/users/{id}", keycloakId)
@@ -130,7 +153,10 @@ public class KeycloakAdminClient {
         }
     }
 
-    /** Gives the account exactly one application role (USER or ADMIN), replacing the previous one. */
+    /**
+     * Gives the account exactly one application role (USER or ADMIN), replacing the
+     * previous one.
+     */
     public void replaceRole(String keycloakId, Role newRole) {
         try {
             List<Map<String, Object>> current = webClient.get()
@@ -163,7 +189,9 @@ public class KeycloakAdminClient {
         }
     }
 
-    /** @return nothing: deleting an account that no longer exists is not an error. */
+    /**
+     * @return nothing: deleting an account that no longer exists is not an error.
+     */
     public void deleteUser(String keycloakId) {
         try {
             webClient.delete().uri(properties.adminPath() + "/users/{id}", keycloakId)
@@ -178,20 +206,33 @@ public class KeycloakAdminClient {
         }
     }
 
-    /** Compensation helper: never throws, the original failure matters more. */
+    /**
+     * Compensation helper: never throws, the original failure matters more. A
+     * cancelled attempt has its thread
+     * interrupted: the flag is cleared during the call (otherwise the HTTP request
+     * is aborted at once and the
+     * account stays in Keycloak) then set again.
+     */
     public void deleteQuietly(String keycloakId) {
+        boolean interrupted = Thread.interrupted();
         try {
             deleteUser(keycloakId);
         } catch (RuntimeException e) {
             log.warn("Could not clean up Keycloak user {}; remove it manually", keycloakId, e);
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
     // ------------------------------------------------------------------ internals
 
     /**
-     * Builds the exception for a failed call: {@link KeycloakUnavailableException} when the failure is transient
-     * (so that Resilience4j may retry it), a plain {@link KeycloakException} otherwise.
+     * Builds the exception for a failed call: {@link KeycloakUnavailableException}
+     * when the failure is transient
+     * (so that Resilience4j may retry it), a plain {@link KeycloakException}
+     * otherwise.
      */
     private static KeycloakException failure(String message, WebClientException cause) {
         return isTransient(cause) ? new KeycloakUnavailableException(message, cause)
@@ -199,8 +240,10 @@ public class KeycloakAdminClient {
     }
 
     /**
-     * Transient = worth trying again: the request could not be sent or timed out (network, Keycloak starting),
-     * or Keycloak / its proxy answered 429, 500, 502, 503 or 504. Business errors such as 400, 401, 403, 404 and
+     * Transient = worth trying again: the request could not be sent or timed out
+     * (network, Keycloak starting),
+     * or Keycloak / its proxy answered 429, 500, 502, 503 or 504. Business errors
+     * such as 400, 401, 403, 404 and
      * 409 are not retried.
      */
     private static boolean isTransient(WebClientException cause) {
@@ -214,36 +257,61 @@ public class KeycloakAdminClient {
         return false;
     }
 
-    private String findExistingUser(NewKeycloakUser user) {
+    /**
+     * Finds the account that blocks the creation: same username (phone number),
+     * else same email. The caller has
+     * already checked the KobaPay database, so an account found here that is not
+     * ours is an orphan.
+     *
+     * @return {@code null} when nothing matches
+     */
+    private ExistingUser findExistingUser(NewKeycloakUser user) {
         try {
-            List<Map<String, Object>> users = webClient.get()
-                    .uri(uriBuilder -> uriBuilder.path(properties.adminPath() + "/users")
-                            .queryParam("username", user.phoneNumber())
-                            .queryParam("exact", true)
-                            .build())
-                    .header(HttpHeaders.AUTHORIZATION, bearer())
-                    .retrieve()
-                    .bodyToMono(LIST_OF_MAPS)
-                    .block();
-            if (users == null) {
-                return null;
-            }
-            for (Map<String, Object> existing : users) {
-                if (!user.phoneNumber().equals(existing.get("username"))) {
-                    continue;
-                }
-                if (!hasProvisioningId(existing, user.provisioningId())) {
-                    throw new DuplicateResourceException(DUPLICATE);
-                }
-                Object id = existing.get("id");
-                if (id instanceof String keycloakId && !keycloakId.isBlank()) {
-                    return keycloakId;
-                }
-                throw new KeycloakException("Keycloak returned a user without an id", null);
-            }
-            return null;
+            ExistingUser found = searchUser("username", user.phoneNumber(), user);
+            return found != null ? found : searchUser("email", user.email(), user);
         } catch (WebClientException e) {
             throw failure("Could not reconcile the user in Keycloak", e);
+        }
+    }
+
+    private ExistingUser searchUser(String field, String value, NewKeycloakUser user) {
+        List<Map<String, Object>> users = webClient.get()
+                .uri(uriBuilder -> uriBuilder.path(properties.adminPath() + "/users")
+                        .queryParam(field, value)
+                        .queryParam("exact", true)
+                        .build())
+                .header(HttpHeaders.AUTHORIZATION, bearer())
+                .retrieve()
+                .bodyToMono(LIST_OF_MAPS)
+                .block();
+        if (users == null || users.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> match = users.get(0);
+        if (!(match.get("id") instanceof String id) || id.isBlank()) {
+            throw new KeycloakException("Keycloak returned a user without an id", null);
+        }
+        return new ExistingUser(id, hasProvisioningId(match, user.provisioningId()));
+    }
+
+    /**
+     * @param sameAttempt created by the very same provisioning id (a retry), not by
+     *                    an earlier request
+     */
+    private record ExistingUser(String id, boolean sameAttempt) {
+    }
+
+    private void resetPassword(String keycloakId, String password) {
+        try {
+            webClient.put().uri(properties.adminPath() + "/users/{id}/reset-password", keycloakId)
+                    .header(HttpHeaders.AUTHORIZATION, bearer())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(Map.of("type", "password", "value", password, "temporary", false))
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+        } catch (WebClientException e) {
+            throw failure("Could not reset the password in Keycloak", e);
         }
     }
 
@@ -280,14 +348,20 @@ public class KeycloakAdminClient {
     }
 
     /**
-     * Only what authentication needs: names and other profile data stay in the KobaPay database.
-     * @param userId KobaPay id, {@code null} at creation (it does not exist before the database insert)
+     * Authentication data plus the display names, so the Keycloak console and the
+     * tokens stay readable.
+     * 
+     * @param userId KobaPay id, {@code null} at creation (it does not exist before
+     *               the database insert)
      */
     private static Map<String, Object> profileBody(Long userId, String phoneNumber, String email,
-                                                   UUID provisioningId) {
+            UUID provisioningId, String lastName, String firstName) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("email", email);
-        // Declared in the realm user profile; only phone_number and user_id are mapped to token claims.
+        body.put("firstName", firstName);
+        body.put("lastName", lastName);
+        // Declared in the realm user profile; only phone_number and user_id are mapped
+        // to token claims.
         Map<String, List<String>> attributes = new LinkedHashMap<>();
         attributes.put("phone_number", List.of(phoneNumber));
         if (userId != null) {
@@ -322,7 +396,10 @@ public class KeycloakAdminClient {
         return "Bearer " + adminToken();
     }
 
-    /** Service-account token (client credentials), cached until shortly before it expires. */
+    /**
+     * Service-account token (client credentials), cached until shortly before it
+     * expires.
+     */
     private synchronized String adminToken() {
         if (cachedToken != null && Instant.now().isBefore(cachedTokenExpiry.minusSeconds(30))) {
             return cachedToken;

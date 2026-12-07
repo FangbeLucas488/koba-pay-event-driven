@@ -41,7 +41,8 @@ public class UserServiceImpl implements UserService {
     private final KeycloakAdminClient keycloak;
 
     /**
-     * Creates the profile, the wallet and the Keycloak account (credentials + role).
+     * Creates the profile, the wallet and the Keycloak account (credentials +
+     * role).
      */
     @Override
     public UserResponse create(UserRequest request) {
@@ -70,8 +71,10 @@ public class UserServiceImpl implements UserService {
         UserEntity user = findOrThrow(id);
         String phone = Identifiers.normalizePhone(request.phoneNumber());
         String email = Identifiers.normalizeEmail(request.email());
-        if (userRepository.existsByPhoneNumberAndIdNot(phone, id)) throw new DuplicateResourceException(PHONE_TAKEN);
-        if (userRepository.existsByEmailAndIdNot(email, id)) throw new DuplicateResourceException(EMAIL_TAKEN);
+        if (userRepository.existsByPhoneNumberAndIdNot(phone, id))
+            throw new DuplicateResourceException(PHONE_TAKEN);
+        if (userRepository.existsByEmailAndIdNot(email, id))
+            throw new DuplicateResourceException(EMAIL_TAKEN);
         if (id.equals(actingUserId) && request.role() != Role.ADMIN) {
             throw new BusinessRuleException("Vous ne pouvez pas retirer votre propre rôle administrateur");
         }
@@ -83,9 +86,11 @@ public class UserServiceImpl implements UserService {
         Role previousRole = user.getRole();
         user.setRole(request.role());
 
-        // Keycloak holds the login data and the role put in the tokens: keep it in sync.
+        // Keycloak holds the login data and the role put in the tokens: keep it in
+        // sync.
         if (user.getKeycloakId() != null) {
-            keycloak.updateUser(user.getKeycloakId(), user.getId(), phone, email, user.getProvisioningId());
+            keycloak.updateUser(user.getKeycloakId(), user.getId(), phone, email, user.getProvisioningId(),
+                    request.lastName(), request.firstName());
             if (previousRole != request.role()) {
                 keycloak.replaceRole(user.getKeycloakId(), request.role());
             }

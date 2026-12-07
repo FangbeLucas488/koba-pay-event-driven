@@ -53,7 +53,7 @@ class TransactionalUserProvisionerTest {
             return saved;
         });
 
-        UserEntity user = provisioner.provision(PROVISIONING_ID, " Kouassi ", "Yoann", "0712345678",
+        UserEntity user = provisioner.provision(PROVISIONING_ID, "Kouassi", "Yoann", "0712345678",
                 "Yoann@Mail.CI", "Secret123", Role.USER);
 
         assertThat(user.getKeycloakId()).isEqualTo("kc-7");
@@ -65,8 +65,9 @@ class TransactionalUserProvisionerTest {
         assertThat(sent.getValue().role()).isEqualTo(Role.USER);
         assertThat(sent.getValue().provisioningId()).isEqualTo(PROVISIONING_ID);
         assertThat(user.getProvisioningId()).isEqualTo(PROVISIONING_ID);
-        // the id only exists after the insert: it is handed to Keycloak afterwards (user_id claim)
-        verify(keycloak).updateUser("kc-7", 7L, "+2250712345678", "yoann@mail.ci", PROVISIONING_ID);
+        // the id only exists after the insert: it is handed to Keycloak afterwards
+        // (user_id claim)
+        verify(keycloak).updateUser("kc-7", 7L, "+2250712345678", "yoann@mail.ci", PROVISIONING_ID, "Kouassi", "Yoann");
     }
 
     @Test

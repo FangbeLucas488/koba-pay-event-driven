@@ -65,7 +65,8 @@ public class ServiceIdRouteDefinitionLocator implements RouteDefinitionLocator {
         route.setFilters(List.of(
                 new FilterDefinition("StripPrefix=" + SEGMENTS_TO_STRIP),
                 circuitBreakerFilter(serviceId),
-                retryFilter()));
+                retryFilter(),
+                new FilterDefinition("AttemptLog"))); // after Retry: one log line per attempt
         return route;
     }
 

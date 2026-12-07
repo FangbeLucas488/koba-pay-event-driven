@@ -4,21 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.codec.HttpMessageWriter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.reactive.ClientHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.mock.http.client.reactive.MockClientHttpRequest;
+import org.springframework.web.reactive.function.BodyInserter;
+import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.ExchangeFunction;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 
-import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
 import ci.architectjuniors.kobapay.common.security.Role;
 import ci.architectjuniors.kobapay.userwallet.configuration.properties.KeycloakProperties;
 import ci.architectjuniors.kobapay.userwallet.exception.KeycloakException;
@@ -35,6 +44,7 @@ class KeycloakAdminClientTest {
     @Test
     void createUser_recoversTheKeycloakIdWhenTheCreateResponseIsLost() {
         AtomicInteger createRequests = new AtomicInteger();
+        AtomicReference<String> createBody = new AtomicReference<>();
         ExchangeFunction exchange = request -> {
             String path = request.url().getPath();
             if (path.endsWith("/token")) {
@@ -44,6 +54,7 @@ class KeycloakAdminClientTest {
             }
             if (request.method() == HttpMethod.POST && path.endsWith("/users")) {
                 createRequests.incrementAndGet();
+                createBody.set(bodyAsString(request.body(), request.method(), request.url()));
                 return Mono.error(new WebClientRequestException(new IOException("response lost"),
                         request.method(), request.url(), request.headers()));
             }
@@ -69,7 +80,7 @@ class KeycloakAdminClientTest {
 
         KeycloakAdminClient client = client(exchange);
         NewKeycloakUser user = new NewKeycloakUser(
-                PHONE_NUMBER, "person@example.com", "Secret123", Role.USER, PROVISIONING_ID);
+                PHONE_NUMBER, "person@example.com", "Secret123", Role.USER, PROVISIONING_ID, "first", "last");
 
         String keycloakId = client.createUser(user);
 
@@ -143,7 +154,8 @@ class KeycloakAdminClientTest {
     }
 
     @Test
-    void createUser_keepsConflictAsDuplicateWhenTheKeycloakUserHasAnotherProvisioningId() {
+    void createUser_adoptsAnOrphanKeycloakUserLeftByAnotherProvisioningId() {
+        AtomicInteger passwordResets = new AtomicInteger();
         KeycloakAdminClient client = client(request -> {
             String path = request.url().getPath();
             if (path.endsWith("/token")) {
@@ -163,15 +175,31 @@ class KeycloakAdminClientTest {
                         }]
                         """.formatted(PHONE_NUMBER)));
             }
+            if (request.method() == HttpMethod.PUT && path.endsWith("/reset-password")) {
+                passwordResets.incrementAndGet();
+                return Mono.just(ClientResponse.create(HttpStatus.NO_CONTENT).build());
+            }
+            if (request.method() == HttpMethod.GET && path.endsWith("/role-mappings/realm")) {
+                return Mono.just(json(HttpStatus.OK, "[]"));
+            }
+            if (request.method() == HttpMethod.GET && path.endsWith("/roles/USER")) {
+                return Mono.just(json(HttpStatus.OK, """
+                        {"id":"role-user","name":"USER"}
+                        """));
+            }
+            if (request.method() == HttpMethod.POST && path.endsWith("/role-mappings/realm")) {
+                return Mono.just(ClientResponse.create(HttpStatus.NO_CONTENT).build());
+            }
             throw new AssertionError("Unexpected Keycloak request: " + request.method() + " " + request.url());
         });
 
-        assertThatThrownBy(() -> client.createUser(user()))
-                .isInstanceOf(DuplicateResourceException.class);
+        assertThat(client.createUser(user())).isEqualTo("kc-user-existing");
+        assertThat(passwordResets).hasValue(1);
     }
 
     private static NewKeycloakUser user() {
-        return new NewKeycloakUser(PHONE_NUMBER, "person@example.com", "Secret123", Role.USER, PROVISIONING_ID);
+        return new NewKeycloakUser(PHONE_NUMBER, "person@example.com", "Secret123", Role.USER, PROVISIONING_ID,
+                "first", "last");
     }
 
     private static KeycloakAdminClient client(ExchangeFunction exchange) {
@@ -190,5 +218,29 @@ class KeycloakAdminClientTest {
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .body(body)
                 .build();
+    }
+
+    private static String bodyAsString(
+            BodyInserter<?, ? super ClientHttpRequest> body, HttpMethod method, URI uri) {
+        MockClientHttpRequest request = new MockClientHttpRequest(method, uri);
+        ExchangeStrategies strategies = ExchangeStrategies.withDefaults();
+        BodyInserter.Context context = new BodyInserter.Context() {
+            @Override
+            public java.util.List<HttpMessageWriter<?>> messageWriters() {
+                return strategies.messageWriters();
+            }
+
+            @Override
+            public Optional<ServerHttpRequest> serverRequest() {
+                return Optional.empty();
+            }
+
+            @Override
+            public Map<String, Object> hints() {
+                return Map.of();
+            }
+        };
+        body.insert(request, context).block();
+        return request.getBodyAsString().block();
     }
 }
