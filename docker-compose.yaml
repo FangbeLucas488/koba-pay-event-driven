@@ -144,6 +144,10 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
       SERVICE_TOKEN_QUEUE_GRACE_PERIOD: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:-1h}
       JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+      # Tracing: spans go to the OpenTelemetry Collector started by compose/docker-compose.yml (published on the host)
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       # Local development only: the public entry point is the gateway
       - "8080:8080"
@@ -201,6 +205,10 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
       SERVICE_TOKEN_QUEUE_GRACE_PERIOD: ${SERVICE_TOKEN_QUEUE_GRACE_PERIOD:-1h}
       JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+      # Tracing: spans go to the OpenTelemetry Collector started by compose/docker-compose.yml (published on the host)
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8081:8081"
 

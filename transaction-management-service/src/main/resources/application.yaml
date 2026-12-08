@@ -11,6 +11,13 @@ spring:
     # The broker answers every publication: needed to know that it refused a message
     publisher-confirm-type: correlated
     channel-rpc-timeout: 10s
+    # Tracing across the broker: the trace context travels in the message headers, so a command published by one
+    # service and handled by the other appears as ONE trace in Zipkin
+    template:
+      observation-enabled: true
+    listener:
+      simple:
+        observation-enabled: true
   security:
     oauth2:
       client:
@@ -106,6 +113,23 @@ logging:
     root: INFO
     # Verbose logs slow a small machine down (Docker writes every line to disk): raise it only to debug
     ci.architectjuniors.kobapay.transmngt: ${APP_LOG_LEVEL:INFO}
+
+management:
+  tracing:
+    sampling:
+      # 1.0 = every request is traced (development). Lower it in production, e.g. 0.1
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          # OTLP/HTTP to the OpenTelemetry Collector (compose/), which forwards the spans to Zipkin
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        # Only traces are exported for now
+        enabled: false
 
 eureka:
   client:
