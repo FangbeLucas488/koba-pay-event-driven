@@ -1,43 +1,43 @@
 package ci.architectjuniors.kobapay.userwallet.user.service;
 
-import ci.architectjuniors.kobapay.common.exception.BusinessRuleException;
-import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
-import ci.architectjuniors.kobapay.common.exception.ResourceNotFoundException;
-import ci.architectjuniors.kobapay.common.dto.PageResponse;
-import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserRequest;
-import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserResponse;
-import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserUpdateRequest;
-import ci.architectjuniors.kobapay.common.security.Role;
-import ci.architectjuniors.kobapay.userwallet.model.entity.UserEntity;
-import ci.architectjuniors.kobapay.userwallet.model.entity.WalletEntity;
-import ci.architectjuniors.kobapay.userwallet.model.mapper.UserMapper;
-import ci.architectjuniors.kobapay.userwallet.repository.UserRepository;
-import ci.architectjuniors.kobapay.userwallet.service.user.UserServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import ci.architectjuniors.kobapay.userwallet.service.keycloak.KeycloakAdminClient;
-import ci.architectjuniors.kobapay.userwallet.service.user.UserProvisioner;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import ci.architectjuniors.kobapay.common.dto.PageResponse;
+import ci.architectjuniors.kobapay.common.exception.BusinessRuleException;
+import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
+import ci.architectjuniors.kobapay.common.exception.ResourceNotFoundException;
+import ci.architectjuniors.kobapay.common.security.Role;
+import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserRequest;
+import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserResponse;
+import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserUpdateRequest;
+import ci.architectjuniors.kobapay.userwallet.model.entity.UserEntity;
+import ci.architectjuniors.kobapay.userwallet.model.entity.WalletEntity;
+import ci.architectjuniors.kobapay.userwallet.model.mapper.UserMapper;
+import ci.architectjuniors.kobapay.userwallet.repository.UserRepository;
+import ci.architectjuniors.kobapay.userwallet.service.keycloak.KeycloakAdminClient;
+import ci.architectjuniors.kobapay.userwallet.service.user.UserProvisioner;
+import ci.architectjuniors.kobapay.userwallet.service.user.UserServiceImpl;
 
 /**
  * Unit tests for {@link UserServiceImpl}.
@@ -92,7 +92,6 @@ class UserServiceImplTest {
     @Mock
     private UserRepository userRepository;
 
-
     // Fakes of the two collaborators that talk to Keycloak / create accounts.
     @Mock
     private UserProvisioner provisioner;
@@ -117,7 +116,7 @@ class UserServiceImplTest {
     // Helper: "create user" request.
     // ------------------------------------------------------------------
     private UserRequest buildCreateRequest(String lastName, String firstName, String phoneNumber,
-                                           String email, Role role) {
+            String email, Role role) {
         return new UserRequest(lastName, firstName, phoneNumber, email, RAW_PASSWORD, role);
     }
 
@@ -130,7 +129,7 @@ class UserServiceImplTest {
     // Helper: "update user" request (no password: it cannot be changed here)
     // ------------------------------------------------------------------
     private UserUpdateRequest buildUpdateRequest(String lastName, String firstName, String phoneNumber,
-                                                 String email, Role role) {
+            String email, Role role) {
         return new UserUpdateRequest(lastName, firstName, phoneNumber, email, role);
     }
 
@@ -170,7 +169,8 @@ class UserServiceImplTest {
     }
 
     // ------------------------------------------------------------------
-    // Helper: makes saveAndFlush() behave like JPA, i.e. return the received entity.
+    // Helper: makes saveAndFlush() behave like JPA, i.e. return the received
+    // entity.
     // ------------------------------------------------------------------
     private void stubSaveAndFlushToReturnReceivedEntity() {
         when(userRepository.saveAndFlush(any(UserEntity.class)))
@@ -498,7 +498,6 @@ class UserServiceImplTest {
 
     }
 
-
     @Test
     @DisplayName("delete: an admin cannot delete their own account (rejected before any database access)")
     void delete_whenAdminDeletesOwnAccount_shouldThrowBusinessRuleException() {
@@ -533,9 +532,10 @@ class UserServiceImplTest {
         user.setKeycloakId("kc-5");
         when(userRepository.findById(5L)).thenReturn(Optional.of(user));
 
-        userService.update(5L, buildUpdateRequest("Kouassi", "Yoann", "+2250712345678", "yoann@mail.ci", Role.ADMIN), 1L);
+        userService.update(5L, buildUpdateRequest("Kouassi", "Yoann", "+2250712345678", "yoann@mail.ci", Role.ADMIN),
+                1L);
 
-        verify(keycloak).updateUser("kc-5", 5L, "+2250712345678", "yoann@mail.ci", null);
+        verify(keycloak).updateUser("kc-5", 5L, "+2250712345678", "yoann@mail.ci", null, "Kouassi", "Yoann");
         verify(keycloak).replaceRole("kc-5", Role.ADMIN);
     }
 

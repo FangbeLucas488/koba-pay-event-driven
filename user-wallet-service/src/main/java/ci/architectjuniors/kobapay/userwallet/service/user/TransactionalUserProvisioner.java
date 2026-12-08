@@ -23,8 +23,11 @@ import lombok.RequiredArgsConstructor;
  * and {@link UserProvisioner},
  * the entry point used by the rest of the service.
  *
- * <p>Creates the Keycloak account first, then the KobaPay profile and wallet in the database, and finally sends
- * the generated KobaPay id to Keycloak for use in tokens. If a later step fails, the database transaction is
+ * <p>
+ * Creates the Keycloak account first, then the KobaPay profile and wallet in
+ * the database, and finally sends
+ * the generated KobaPay id to Keycloak for use in tokens. If a later step
+ * fails, the database transaction is
  * rolled back and the Keycloak account is removed when possible.
  */
 @Component
@@ -58,7 +61,8 @@ public class TransactionalUserProvisioner {
         }
 
         // Nothing to clean up if this fails: the account was not created.
-        String keycloakId = keycloak.createUser(new NewKeycloakUser(phone, mail, password, role, provisioningId));
+        String keycloakId = keycloak
+                .createUser(new NewKeycloakUser(phone, mail, password, role, provisioningId, lastName, firstName));
         try {
             UserEntity user = UserEntity.builder()
                     .lastName(lastName.trim())
@@ -72,7 +76,7 @@ public class TransactionalUserProvisioner {
             user.attachWallet(new WalletEntity());
 
             UserEntity saved = userRepository.saveAndFlush(user); // the only database write
-            keycloak.updateUser(keycloakId, saved.getId(), phone, mail, provisioningId);
+            keycloak.updateUser(keycloakId, saved.getId(), phone, mail, provisioningId, lastName, firstName);
             return saved;
         } catch (DataIntegrityViolationException e) { // concurrent registration: a unique constraint caught it
             cleanUpKeycloak(keycloakId);
@@ -84,20 +88,10 @@ public class TransactionalUserProvisioner {
     }
 
     /**
-     * Removes the Keycloak account created by a failed attempt. When the time
-     * limiter cancels the attempt, its
-     * thread is interrupted: the flag is cleared during the cleanup (otherwise the
-     * HTTP call would be aborted at
-     * once and the account would stay in Keycloak) then set again.
+     * Removes the Keycloak account created by a failed attempt (interrupt-safe, see
+     * deleteQuietly).
      */
     private void cleanUpKeycloak(String keycloakId) {
-        boolean interrupted = Thread.interrupted();
-        try {
-            keycloak.deleteQuietly(keycloakId);
-        } finally {
-            if (interrupted) {
-                Thread.currentThread().interrupt();
-            }
-        }
+        keycloak.deleteQuietly(keycloakId);
     }
 }
