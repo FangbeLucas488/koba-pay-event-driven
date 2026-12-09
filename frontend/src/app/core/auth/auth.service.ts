@@ -159,11 +159,20 @@ export class AuthService {
     }
   }
 
-  /** Creates a client account and signs the new user in. */
-  register(payload: RegisterPayload): Observable<AuthResponse> {
+  /**
+   * Creates a client account, then signs the new user in through the front-end client.
+   * Emits `null` when the account was created but the automatic sign-in failed.
+   */
+  register(payload: RegisterPayload): Observable<AuthResponse | null> {
     return this.http
-      .post<AuthResponse>(API_ENDPOINTS.auth.register, payload)
-      .pipe(tap((response) => this.startSession(response, false)));
+      .post<unknown>(API_ENDPOINTS.auth.register, payload)
+      .pipe(
+        switchMap(() =>
+          this.login({ identifier: payload.email, password: payload.password }, false).pipe(
+            catchError(() => of(null)),
+          ),
+        ),
+      );
   }
 
   /**
@@ -245,9 +254,12 @@ export class AuthService {
    * @param staleAccessToken the access token the caller found invalid or refused. If another tab already
    *   replaced it, the tokens of that tab are used and no second exchange is made.
    */
-  refreshAccessToken(staleAccessToken: string | undefined = this.session()?.accessToken): Observable<string> {
+  refreshAccessToken(
+    staleAccessToken: string | undefined = this.session()?.accessToken,
+  ): Observable<string> {
     if (this.refreshInFlight$) return this.refreshInFlight$;
-    if (!this.session()) return throwError(() => new Error('Cannot refresh without an active session.'));
+    if (!this.session())
+      return throwError(() => new Error('Cannot refresh without an active session.'));
 
     const refreshRequest$ = defer(() => from(this.refreshExclusively(staleAccessToken))).pipe(
       finalize(() => {
@@ -262,7 +274,8 @@ export class AuthService {
   /** Runs one refresh while holding the cross-tab lock (when the browser offers it). */
   private refreshExclusively(staleAccessToken: string | undefined): Promise<string> {
     const refresh = () => firstValueFrom(this.refreshOnce(staleAccessToken));
-    const locks: LockManager | undefined = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    const locks: LockManager | undefined =
+      typeof navigator === 'undefined' ? undefined : navigator.locks;
     return locks ? locks.request(REFRESH_LOCK_NAME, refresh) : refresh();
   }
 
@@ -323,7 +336,7 @@ export class AuthService {
     targetStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   }
 
-  /** Adds the expiry moment when the response only carries a lifetime (e.g. the register response). */
+  /** Adds the expiry moment when the response only carries a lifetime (e.g. a stored session). */
   private withExpiry(response: AuthResponse): AuthResponse {
     return { ...response, expiresAt: response.expiresAt ?? Date.now() + response.expiresIn * 1000 };
   }

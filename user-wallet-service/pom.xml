@@ -116,6 +116,13 @@
 			<artifactId>spring-boot-starter-opentelemetry</artifactId>
 		</dependency>
 
+		<!-- Metrics: Prometheus registry, scraped on /actuator/prometheus (see metrics/ for the Prometheus + Grafana stack) -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- Documentation -->
 		<dependency>
 			<groupId>org.springdoc</groupId>

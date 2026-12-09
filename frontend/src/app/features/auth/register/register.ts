@@ -121,7 +121,10 @@ export class Register {
             password: formValue.password,
           }),
         );
-        await this.router.navigateByUrl(this.authService.homeRoute());
+        // The account exists even if the automatic sign-in failed: send the user to the login page.
+        await this.router.navigateByUrl(
+          this.authService.isAuthenticated() ? this.authService.homeRoute() : '/login',
+        );
       } catch (error) {
         this.submissionError.set(
           extractErrorMessage(error, 'La création du compte a échoué. Réessayez.'),

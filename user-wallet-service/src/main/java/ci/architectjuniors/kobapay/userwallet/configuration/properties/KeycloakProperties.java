@@ -2,6 +2,8 @@ package ci.architectjuniors.kobapay.userwallet.configuration.properties;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -11,29 +13,24 @@ import java.time.Duration;
 /**
  * How user-wallet-service talks to Keycloak ({@code koba-pay.keycloak.*}).
  *
- * <p>Two different Keycloak clients are used, so that each secret only grants what it needs:
- * <ul>
- *   <li>the <b>login client</b> exchanges the credentials of a freshly registered user for tokens; it can not
- *       manage users;</li>
- *   <li>the <b>admin client</b> is a service account that creates, updates and deletes users (and their
- *       role); it can not log anybody in.</li>
- * </ul>
+ * <p>
+ * A single confidential client is used: a service account that creates, updates
+ * and deletes users (and their
+ * role); it can not log anybody in.
  *
- * @param baseUrl           how this service reaches Keycloak (inside Docker: {@code http://keycloak:8080})
+ * @param baseUrl           how this service reaches Keycloak (inside Docker:
+ *                          {@code http://keycloak:8080})
  * @param realm             name of the realm
- * @param loginClientId     confidential client used to sign a user in after the registration
- * @param loginClientSecret its secret
  * @param adminClientId     service-account client used to manage users
  * @param adminClientSecret its secret
- * @param timeout           connection and read timeout of every call to Keycloak
+ * @param timeout           connection and read timeout of every call to
+ *                          Keycloak
  */
 @Validated
 @ConfigurationProperties(prefix = "koba-pay.keycloak")
 public record KeycloakProperties(
         @NotBlank String baseUrl,
         @NotBlank @DefaultValue("kobapay") String realm,
-        @NotBlank @DefaultValue("kobapay-auth") String loginClientId,
-        @NotBlank String loginClientSecret,
         @NotBlank @DefaultValue("user-wallet-service-admin") String adminClientId,
         @NotBlank String adminClientSecret,
         @NotNull @DefaultValue("5s") Duration timeout) {
@@ -50,5 +47,10 @@ public record KeycloakProperties(
      */
     public String adminPath() {
         return "/admin/realms/" + realm;
+    }
+
+    public @Nullable String loginClientSecret() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'loginClientSecret'");
     }
 }

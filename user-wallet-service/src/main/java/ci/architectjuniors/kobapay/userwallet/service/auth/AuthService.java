@@ -1,7 +1,7 @@
 package ci.architectjuniors.kobapay.userwallet.service.auth;
 
-import ci.architectjuniors.kobapay.userwallet.model.dto.auth.AuthResponse;
 import ci.architectjuniors.kobapay.userwallet.model.dto.auth.RegisterRequest;
+import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserResponse;
 
 /**
  * Registration only. Login, refresh and logout are handled by Keycloak, which the front-end reaches through the
@@ -11,9 +11,9 @@ public interface AuthService {
 
     /**
      * Creates the account (USER role) and its wallet (0 XOF), registers its
-     * credentials in Keycloak, then logs the user in (accessToken + refreshToken).
+     * credentials in Keycloak. No token is issued: the client signs in against Keycloak itself.
      *
      * @throws ci.architectjuniors.kobapay.common.exception.DuplicateResourceException phone number or email already in use
      */
-    AuthResponse register(RegisterRequest request);
+    UserResponse register(RegisterRequest request);
 }

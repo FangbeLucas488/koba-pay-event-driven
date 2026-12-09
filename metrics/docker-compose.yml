@@ -1,0 +1,64 @@
+name: kobapay-metrics
+
+# Metrics stack: Prometheus (scrapes and stores) + Grafana (dashboards and alerts).
+#
+#   user-wallet-service ------\
+#   transaction-mgmt-service --> /actuator/prometheus <-- prometheus (:9090) <-- grafana (:3000)
+#   kobapay-gateway ----------/
+#
+# The services are reached through the ports they publish on the host (8080, 8081, 8000), so it works the same
+# whether they run in Docker (root docker-compose.yaml) or from the IDE.
+#
+# Start:  docker compose --env-file .env -f metrics/docker-compose.yml up -d
+# Stop:   docker compose --env-file .env -f metrics/docker-compose.yml down
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: kobapay-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: kobapay-grafana
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Alert e-mails: leave GRAFANA_SMTP_HOST empty to disable sending (alerts stay visible in Grafana > Alerting)
+      GF_SMTP_ENABLED: ${GRAFANA_SMTP_ENABLED:-false}
+      GF_SMTP_HOST: ${GRAFANA_SMTP_HOST:-localhost:25}
+      GF_SMTP_USER: ${GRAFANA_SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${GRAFANA_SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${GRAFANA_SMTP_FROM:-grafana@kobapay.local}
+      # Read by grafana/provisioning/alerting/contact-points.yml
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-alerts@kobapay.local}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+
+volumes:
+  prometheus_data:
+  grafana_data:

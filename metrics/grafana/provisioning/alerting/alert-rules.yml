@@ -1,0 +1,135 @@
+apiVersion: 1
+
+# NB: Grafana expands $VAR in provisioning files, so every Go-template variable is written $$labels / $$values.
+
+# Three alerts, one rule each. Every rule is evaluated once per minute and fires per application (and per instance
+# when the metric has one). Pipeline of a rule: A = Prometheus query, B = last value, C = threshold.
+groups:
+  - orgId: 1
+    name: kobapay-alerts
+    folder: KobaPay
+    interval: 1m
+    rules:
+      # ------------------------------------------------------------------ JVM heap >= 80 %
+      - uid: kobapay-jvm-heap-high
+        title: JVM heap above 80%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap of {{ $$labels.application }} is above 80%"
+          description: "{{ $$labels.application }} ({{ $$labels.instance }}) uses {{ humanizePercentage $$values.B.Value }} of its maximum heap."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Used heap / maximum heap. The maximum is taken with max(): some G1 pools report -1 as their own maximum.
+              expr: >-
+                sum by (application, instance) (jvm_memory_used_bytes{area="heap"})
+                / max by (application, instance) (jvm_memory_max_bytes{area="heap"})
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0.8] }
+
+      # ------------------------------------------------------------------ HTTP 5xx >= 70 % of the requests
+      - uid: kobapay-http-5xx-high
+        title: HTTP 5xx errors above 70%
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 70% of the requests of {{ $$labels.application }} end in a 5xx"
+          description: "{{ $$labels.application }}: {{ humanizePercentage $$values.B.Value }} of the requests of the last 5 minutes returned a 5xx status."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Share of 5xx among the requests of the last 5 minutes (actuator calls excluded, they would dilute it).
+              # "and ... >= 5": ignored below 5 requests in the window, so one failed request on a quiet service never fires.
+              expr: >-
+                (
+                  sum by (application) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+                  / sum by (application) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m]))
+                )
+                and
+                sum by (application) (increase(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])) >= 5
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0.7] }
+
+      # ------------------------------------------------------------------ Disk >= 70 %
+      - uid: kobapay-disk-high
+        title: Disk usage above 70%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk of {{ $$labels.application }} is more than 70% full"
+          description: "The disk seen by {{ $$labels.application }} ({{ $$labels.instance }}) is {{ humanizePercentage $$values.B.Value }} full."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                1 - (max by (application, instance) (disk_free_bytes)
+                / max by (application, instance) (disk_total_bytes))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0.7] }

@@ -115,6 +115,15 @@ logging:
     ci.architectjuniors.kobapay.transmngt: ${APP_LOG_LEVEL:INFO}
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      # Publishes the latency buckets of every HTTP request: needed for p50 / p95 / p99 in Grafana (histogram_quantile)
+      percentiles-histogram:
+        http.server.requests: true
   tracing:
     sampling:
       # 1.0 = every request is traced (development). Lower it in production, e.g. 0.1

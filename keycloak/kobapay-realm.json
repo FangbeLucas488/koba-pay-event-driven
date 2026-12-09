@@ -428,36 +428,6 @@
   ],
   "clients": [
     {
-      "clientId": "kobapay-auth",
-      "name": "KobaPay register client (used by user-wallet-service to sign a new user in after registration)",
-      "enabled": true,
-      "protocol": "openid-connect",
-      "publicClient": false,
-      "bearerOnly": false,
-      "standardFlowEnabled": false,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
-      "serviceAccountsEnabled": false,
-      "fullScopeAllowed": false,
-      "redirectUris": [],
-      "webOrigins": [],
-      "clientAuthenticatorType": "client-secret",
-      "secret": "${KOBAPAY_AUTH_CLIENT_SECRET}",
-      "defaultClientScopes": [
-        "basic",
-        "roles",
-        "profile",
-        "email",
-        "kobapay-claims",
-        "audience-user-apis",
-        "wallet:deposit",
-        "wallet:withdraw",
-        "transfer:send",
-        "transfer:reverse"
-      ],
-      "optionalClientScopes": []
-    },
-    {
       "clientId": "kobapay-web",
       "name": "KobaPay front-end (public client: login, refresh and logout through the gateway)",
       "enabled": true,
@@ -625,13 +595,6 @@
       "roles": [
         "service-wallet-credit",
         "service-wallet-debit"
-      ]
-    },
-    {
-      "client": "kobapay-auth",
-      "roles": [
-        "USER",
-        "ADMIN"
       ]
     },
     {

@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Targets are the ports published on the host by the services (Docker or IDE). Change them here if you move a port.
+  # The "application" label is set here (not by the services), so every dashboard and alert groups by it.
+  - job_name: kobapay
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+        labels:
+          application: user-wallet-service
+      - targets: ["host.docker.internal:8081"]
+        labels:
+          application: transaction-management-service
+      - targets: ["host.docker.internal:8000"]
+        labels:
+          application: kobapay-gateway
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
