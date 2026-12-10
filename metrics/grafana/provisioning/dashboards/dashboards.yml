@@ -3,6 +3,8 @@ providers:
   - name: kobapay
     folder: KobaPay
     type: file
+    orgId: 1
+    updateIntervalSeconds: 30
     allowUiUpdates: true
     options:
       path: /var/lib/grafana/dashboards
