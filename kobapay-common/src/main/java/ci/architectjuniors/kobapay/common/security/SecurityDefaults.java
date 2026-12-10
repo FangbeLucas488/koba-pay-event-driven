@@ -16,9 +16,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class SecurityDefaults {
 
-    /** Technical endpoints that stay reachable without a token (probes and API docs). */
+    /**
+     * Technical endpoints that stay reachable without a token (probes, Prometheus scraping and API docs). The gateway
+     * never routes {@code /actuator/**} to the outside, so the metrics are only reachable on the internal network.
+     */
     public static final String[] TECHNICAL_PATHS = {
-            "/error", "/actuator/health/**", "/actuator/info",
+            "/error", "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
 
     public static HttpSecurity baseline(HttpSecurity http, KeycloakJwtAuthenticationConverter converter,

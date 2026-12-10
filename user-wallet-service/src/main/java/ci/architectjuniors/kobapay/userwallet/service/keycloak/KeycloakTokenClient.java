@@ -18,9 +18,12 @@ import ci.architectjuniors.kobapay.userwallet.exception.KeycloakException;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Password login delegated to the token endpoint of Keycloak, used only to sign a new user in right after the
- * registration. Keycloak checks the password and applies its brute-force protection. Login, refresh and logout of
- * the front-end go straight to Keycloak through the gateway: they never reach this service.
+ * Password login delegated to the token endpoint of Keycloak, used only to sign
+ * a new user in right after the
+ * registration. Keycloak checks the password and applies its brute-force
+ * protection. Login, refresh and logout of
+ * the front-end go straight to Keycloak through the gateway: they never reach
+ * this service.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,7 +38,8 @@ public class KeycloakTokenClient {
 
     /**
      * @param username the phone number (normalized) or the email of the account
-     * @throws InvalidCredentialsException wrong credentials, disabled or temporarily locked account
+     * @throws InvalidCredentialsException wrong credentials, disabled or
+     *                                     temporarily locked account
      */
     public KeycloakTokens login(String username, String password) {
         MultiValueMap<String, String> form = clientForm();
@@ -54,11 +58,14 @@ public class KeycloakTokenClient {
         }
     }
 
-    /** Client credentials go in the body (client_secret_post): no escaping problem with special characters. */
+    /**
+     * Client credentials go in the body (client_secret_post): no escaping problem
+     * with special characters.
+     */
     private MultiValueMap<String, String> clientForm() {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("client_id", properties.loginClientId());
-        form.add("client_secret", properties.loginClientSecret());
+        form.add("client_id", properties.adminClientId());
+        form.add("client_secret", properties.adminClientSecret());
         return form;
     }
 

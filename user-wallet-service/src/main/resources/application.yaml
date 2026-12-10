@@ -119,11 +119,8 @@ koba-pay:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
     # Timeout of each HTTP call. An account creation can make six sequential Keycloak calls on a cold token with
     # reconciliation, so keep this short enough to fit the 8-second whole-attempt time limiter below.
-    timeout: 1s
+    timeout: 10s
     realm: ${KEYCLOAK_REALM:kobapay}
-    # Sign-in of a new user right after the registration (the front-end uses the public client kobapay-web via the gateway)
-    login-client-id: kobapay-auth
-    login-client-secret: ${KOBAPAY_AUTH_CLIENT_SECRET}
     # Service account that creates, updates and deletes the users in Keycloak
     admin-client-id: user-wallet-service-admin
     admin-client-secret: ${USER_WALLET_ADMIN_CLIENT_SECRET}
@@ -134,6 +131,15 @@ koba-pay:
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      # Publishes the latency buckets of every HTTP request: needed for p50 / p95 / p99 in Grafana (histogram_quantile)
+      percentiles-histogram:
+        http.server.requests: true
   tracing:
     sampling:
       # 1.0 = every request is traced (development). Lower it in production, e.g. 0.1
@@ -176,5 +182,5 @@ resilience4j:
   timelimiter:
     instances:
       user-provisioning:
-        timeout-duration: 8s # per attempt, for the whole creation
+        timeout-duration: 30s # per attempt, for the whole creation
         cancel-running-future: true

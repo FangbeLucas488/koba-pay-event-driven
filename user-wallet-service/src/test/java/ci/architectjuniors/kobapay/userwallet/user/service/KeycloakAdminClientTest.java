@@ -208,7 +208,7 @@ class KeycloakAdminClientTest {
                 .exchangeFunction(exchange)
                 .build();
         KeycloakProperties properties = new KeycloakProperties(
-                "http://keycloak.test", "kobapay", "login-client", "login-secret",
+                "http://keycloak.test", "kobapay",
                 "admin-client", "admin-secret", Duration.ofSeconds(3));
         return new KeycloakAdminClient(webClient, properties);
     }

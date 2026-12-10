@@ -2,7 +2,6 @@ package ci.architectjuniors.kobapay.userwallet.auth.controller;
 
 import ci.architectjuniors.kobapay.common.exception.DuplicateResourceException;
 import ci.architectjuniors.kobapay.userwallet.controller.AuthController;
-import ci.architectjuniors.kobapay.userwallet.model.dto.auth.AuthResponse;
 import ci.architectjuniors.kobapay.userwallet.model.dto.auth.RegisterRequest;
 import ci.architectjuniors.kobapay.userwallet.service.auth.AuthService;
 import ci.architectjuniors.kobapay.userwallet.service.user.UserService;
@@ -69,9 +68,8 @@ class AuthControllerTest {
     // ---------- Register ----------
 
     @Test
-    void register_valid_returns201WithTokens() throws Exception {
-        when(authService.register(any()))
-                .thenReturn(new AuthResponse("jwt", "Bearer", 3600, null, "refresh"));
+    void register_valid_returns201WithoutTokens() throws Exception {
+        when(authService.register(any())).thenReturn(null);
 
         mvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -81,9 +79,8 @@ class AuthControllerTest {
                                 "yoann@kobapay.ci",
                                 "Secret123"))))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accessToken").value("jwt"))
-                .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.refreshToken").value("refresh"));
+                .andExpect(jsonPath("$.accessToken").doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist());
     }
 
     @Test

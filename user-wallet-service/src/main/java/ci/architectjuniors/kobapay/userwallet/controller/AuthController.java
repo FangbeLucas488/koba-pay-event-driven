@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ci.architectjuniors.kobapay.common.exception.ApiError;
 import ci.architectjuniors.kobapay.common.security.AuthUser;
-import ci.architectjuniors.kobapay.userwallet.model.dto.auth.AuthResponse;
 import ci.architectjuniors.kobapay.userwallet.model.dto.auth.RegisterRequest;
 import ci.architectjuniors.kobapay.userwallet.model.dto.user.UserResponse;
 import ci.architectjuniors.kobapay.userwallet.service.auth.AuthService;
@@ -38,17 +37,17 @@ public class AuthController {
     private final UserService userService;
 
     /**
-     * Registers an account and returns its initial access and refresh tokens.
+     * Registers an account and returns its profile, without any token.
      */
-    @Operation(summary = "Register", description = "Creates the account and its wallet (0 XOF), then returns an accessToken and a refreshToken.")
+    @Operation(summary = "Register", description = "Creates the account and its wallet (0 XOF), without signing the user in.")
     @SecurityRequirements
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Account created", content = @Content(schema = @Schema(implementation = AuthResponse.class))),
+            @ApiResponse(responseCode = "201", description = "Account created", content = @Content(schema = @Schema(implementation = UserResponse.class))),
             @ApiResponse(responseCode = "400", description = "Invalid data", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "409", description = "Phone number or email already in use", content = @Content(schema = @Schema(implementation = ApiError.class)))
     })
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
