@@ -1,40 +1,71 @@
 apiVersion: 1
 
+# NB: Grafana expands $VAR in provisioning files. The templates below use only dot syntax (.Labels, .Status),
+# so no escaping is needed here. ${ALERT_EMAIL_TO} is expanded on purpose.
+
 templates:
   - orgId: 1
     name: kobapay-email
+    # Everything inside this block is Go template text, not YAML: comments must be {{/* */}}, not #.
     template: |
-      {{ define "kobapay.subject" -}}
-      {{ if eq .Status "firing" }}🔴 [ALERTE]{{ else }}🟢 [RÉSOLU]{{ end }} {{ .CommonLabels.alertname }}{{ if .CommonLabels.severity }} · {{ .CommonLabels.severity | toUpper }}{{ end }}{{ if .CommonAnnotations.summary }} – {{ .CommonAnnotations.summary }}{{ end }}
+      {{- /* Human-readable severity. */ -}}
+      {{ define "kobapay.severity" -}}
+      {{ if eq . "critical" }}CRITIQUE{{ else if eq . "warning" }}AVERTISSEMENT{{ else if . }}{{ . | toUpper }}{{ else }}–{{ end }}
       {{- end }}
 
+      {{- /* Human-readable service name from the Micrometer "application" label. Unknown names are shown as is. */ -}}
+      {{ define "kobapay.appName" -}}
+      {{ if not . }}–
+      {{- else if match "(?i)gateway" . }}API Gateway
+      {{- else if match "(?i)uws|user.?wallet" . }}User Wallet Service (UWS)
+      {{- else if match "(?i)tms|transaction" . }}Transaction Management Service (TMS)
+      {{- else }}{{ . }}{{ end }}
+      {{- end }}
+
+      {{- /* Alert name: French title from the rule, then rule name (NoData/Error alerts), then raw alertname. */ -}}
+      {{ define "kobapay.title" -}}
+      {{ or .Annotations.title .Labels.rulename .Labels.alertname }}
+      {{- end }}
+
+      {{- /* Email subject. */ -}}
+      {{ define "kobapay.subject" -}}
+      {{ if eq .Status "firing" }}🔴 [ALERTE]{{ else }}🟢 [RÉSOLU]{{ end }} {{ or .CommonAnnotations.title .CommonLabels.rulename .CommonLabels.alertname }}
+      {{- if .CommonLabels.application }} · {{ template "kobapay.appName" .CommonLabels.application }}{{ end }}
+      {{- if .CommonLabels.severity }} · {{ template "kobapay.severity" .CommonLabels.severity }}{{ end }}
+      {{- end }}
+
+      {{- /* One alert block. The measured value comes from the rule annotations (metric, value, threshold). */ -}}
       {{ define "kobapay.alert" -}}
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      {{ if eq .Status "firing" }}🔴 EN COURS{{ else }}🟢 RÉSOLUE{{ end }} · {{ .Labels.alertname }}
+      {{ if eq .Status "firing" }}🔴 EN COURS{{ else }}🟢 RÉSOLUE{{ end }} · {{ template "kobapay.title" . }}
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      📌 Résumé : {{ .Annotations.summary }}
+      📌 Résumé : {{ or .Annotations.summary "–" }}
+
+      📊 {{ or .Annotations.metric "Valeur mesurée" }} : {{ or .Annotations.value .ValueString "–" }}{{ if .Annotations.threshold }} (seuil : {{ .Annotations.threshold }}){{ end }}
 
       📝 Ce qui s'est passé :
-      {{ .Annotations.description }}
+      {{ or .Annotations.description "–" }}
 
-      ⚠️ Gravité : {{ .Labels.severity | toUpper }}
-      🧩 Application : {{ .Labels.application }}
+      ⚠️ Gravité : {{ template "kobapay.severity" .Labels.severity }}
+      🧩 Service : {{ template "kobapay.appName" .Labels.application }}
       {{ if .Labels.instance }}🖥️ Instance : {{ .Labels.instance }}
       {{ end }}
       🕐 Début : {{ .StartsAt.Format "02/01/2006 à 15:04:05" }}{{ if eq .Status "resolved" }}
       🕑 Fin : {{ .EndsAt.Format "02/01/2006 à 15:04:05" }}{{ end }}
 
       💥 Impact probable :
-      {{ .Annotations.impact }}
+      {{ or .Annotations.impact "–" }}
 
       🛠️ Actions recommandées :
-      {{ .Annotations.action }}
+      {{ or .Annotations.action "–" }}
 
       🔗 Voir la règle : {{ .GeneratorURL }}
+      {{- /* DashboardURL is only filled when the rule has a __dashboardUid__ annotation; the line is skipped otherwise. */}}
       {{ if .DashboardURL }}🔗 Dashboard : {{ .DashboardURL }}
       {{ end }}🔕 Mettre en silence : {{ .SilenceURL }}
       {{ end }}
 
+      {{- /* Email body: counters, then firing alerts first, resolved alerts after. */ -}}
       {{ define "kobapay.message" -}}
       KobaPay · {{ len .Alerts.Firing }} alerte(s) en cours, {{ len .Alerts.Resolved }} résolue(s)
 
@@ -49,16 +80,26 @@ contactPoints:
       - uid: kobapay-email
         type: email
         settings:
-          # Comma or semicolon separated list, from ALERT_EMAIL_TO in .env
+          # Comma or semicolon separated list, from ALERT_EMAIL_TO (must be passed to the Grafana container).
+          # Sending requires SMTP to be enabled on Grafana (GF_SMTP_* variables in docker-compose).
           addresses: ${ALERT_EMAIL_TO}
           subject: '{{ template "kobapay.subject" . }}'
           message: '{{ template "kobapay.message" . }}'
 
-# Every alert goes to the contact point above
+# Notification policy tree.
+# Provisioning it REPLACES the whole tree: any change made in the Grafana UI is lost on restart.
 policies:
   - orgId: 1
     receiver: kobapay-email
+    # One email per rule and per service: alerts of the same rule on the same service are grouped together.
     group_by: [alertname, application]
     group_wait: 30s
     group_interval: 5m
+    # Reminder for warnings still firing with no change.
     repeat_interval: 4h
+    routes:
+      # Critical alerts (5xx, service down) mean payments are failing: remind every 30 minutes instead of 4 hours.
+      - receiver: kobapay-email
+        object_matchers:
+          - ["severity", "=", "critical"]
+        repeat_interval: 30m

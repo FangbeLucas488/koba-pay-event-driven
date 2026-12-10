@@ -44,15 +44,16 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
-      # Alert e-mails: leave GRAFANA_SMTP_HOST empty to disable sending (alerts stay visible in Grafana > Alerting)
+      # Alert e-mails: disabled by default (GRAFANA_SMTP_ENABLED=false), alerts stay visible in Grafana > Alerting.
+      # To send them, set GRAFANA_SMTP_ENABLED=true and GRAFANA_SMTP_HOST (plus user/password if the server needs them).
       GF_SMTP_ENABLED: ${GRAFANA_SMTP_ENABLED:-false}
       GF_SMTP_HOST: ${GRAFANA_SMTP_HOST:-localhost:25}
       GF_SMTP_USER: ${GRAFANA_SMTP_USER:-}
       GF_SMTP_PASSWORD: ${GRAFANA_SMTP_PASSWORD:-}
       GF_SMTP_FROM_ADDRESS: ${GRAFANA_SMTP_FROM:-grafana@kobapay.local}
+      GF_SMTP_FROM_NAME: ${GRAFANA_SMTP_FROM_NAME:-Grafana alertes}
       GF_SMTP_STARTTLS_POLICY: ${GRAFANA_SMTP_STARTTLS_POLICY:-MandatoryStartTLS}
       GF_SMTP_SKIP_VERIFY: ${GRAFANA_SMTP_SKIP_VERIFY:-false}
-      GF_SMTP_FROM_NAME: ${GRAFANA_SMTP_FROM_NAME:-Grafana alertes}
       # Read by grafana/provisioning/alerting/contact-points.yml
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-alerts@kobapay.local}
     volumes:
