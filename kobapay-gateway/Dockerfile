@@ -5,6 +5,8 @@ FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S koba && adduser -S -G koba koba
 
 WORKDIR /app
+# Log directory owned by the non-root user (a named volume mounted here inherits this ownership)
+RUN mkdir -p /app/logs && chown koba:koba /app/logs
 COPY  target/*.jar app.jar
 
 USER koba

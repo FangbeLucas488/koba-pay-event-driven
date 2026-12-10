@@ -20,8 +20,10 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "JVM heap of {{ $$labels.application }} is above 80%"
-          description: "{{ $$labels.application }} ({{ $$labels.instance }}) uses {{ humanizePercentage $$values.B.Value }} of its maximum heap."
+          summary: "Heap JVM de {{ $$labels.application }} au-dessus de 80 %"
+          description: "{{ $$labels.application }} ({{ $$labels.instance }}) utilise {{ humanizePercentage $$values.B.Value }} de sa heap maximale, en continu depuis plus de 5 minutes (seuil : 80 %). Causes probables : pic de trafic, fuite mémoire ou gros objets gardés en mémoire."
+          impact: "Garbage collections fréquents et lenteurs. Si la heap continue de monter, le service finit en OutOfMemoryError et redémarre, ce qui interrompt les paiements et transferts en cours."
+          action: "1) Ouvrir le dashboard JVM (panneaux heap et GC). 2) Chercher OutOfMemoryError ou des warnings GC dans les logs de l'application. 3) Si l'usage monte sans jamais redescendre, faire un heap dump et chercher une fuite. 4) En attendant, redémarrer ou scaler le service."
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -60,8 +62,10 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "More than 70% of the requests of {{ $$labels.application }} end in a 5xx"
-          description: "{{ $$labels.application }}: {{ humanizePercentage $$values.B.Value }} of the requests of the last 5 minutes returned a 5xx status."
+          summary: "Plus de 70 % des requêtes de {{ $$labels.application }} finissent en 5xx"
+          description: "{{ $$labels.application }} : {{ humanizePercentage $$values.B.Value }} des requêtes des 5 dernières minutes ont renvoyé une erreur 5xx, depuis plus de 2 minutes (seuil : 70 %). Le service est quasiment indisponible. Causes probables : base de données injoignable, dépendance en panne, déploiement défectueux."
+          impact: "Les utilisateurs ne peuvent plus effectuer de paiements, de transferts ni d'opérations sur leur wallet. Les transactions en cours peuvent échouer ou rester dans un état incohérent."
+          action: "1) Consulter tout de suite les logs de l'application (stack traces des 5xx). 2) Vérifier PostgreSQL : disponibilité et pool de connexions. 3) Vérifier si un déploiement vient d'avoir lieu et faire un rollback si c'est le cas. 4) Une fois le service rétabli, contrôler les transactions restées en attente."
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -105,8 +109,10 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Disk of {{ $$labels.application }} is more than 70% full"
-          description: "The disk seen by {{ $$labels.application }} ({{ $$labels.instance }}) is {{ humanizePercentage $$values.B.Value }} full."
+          summary: "Disque de {{ $$labels.application }} rempli à plus de 70 %"
+          description: "Le disque vu par {{ $$labels.application }} ({{ $$labels.instance }}) est rempli à {{ humanizePercentage $$values.B.Value }}, depuis plus de 5 minutes (seuil : 70 %). Causes probables : logs qui grossissent, images ou volumes Docker, croissance de la base de données."
+          impact: "Au-delà de 90 %, la base de données et l'application ne peuvent plus écrire (logs, transactions), ce qui provoque des crashs et un risque de corruption de données."
+          action: "1) Identifier ce qui occupe l'espace : docker system df, du -sh sur les dossiers de données et de logs. 2) Nettoyer les images et volumes inutilisés (docker system prune), faire une rotation ou purge des vieux logs. 3) Vérifier la croissance des données PostgreSQL. 4) Étendre le disque si la croissance est légitime."
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }

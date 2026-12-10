@@ -13,7 +13,7 @@ name: kobapay-metrics
 # Stop:   docker compose --env-file .env -f metrics/docker-compose.yml down
 services:
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.13.7
     container_name: kobapay-prometheus
     restart: unless-stopped
     command:
@@ -34,7 +34,7 @@ services:
       retries: 10
 
   grafana:
-    image: grafana/grafana:12.1.0
+    image: grafana/grafana:13.3
     container_name: kobapay-grafana
     restart: unless-stopped
     depends_on:
@@ -50,6 +50,9 @@ services:
       GF_SMTP_USER: ${GRAFANA_SMTP_USER:-}
       GF_SMTP_PASSWORD: ${GRAFANA_SMTP_PASSWORD:-}
       GF_SMTP_FROM_ADDRESS: ${GRAFANA_SMTP_FROM:-grafana@kobapay.local}
+      GF_SMTP_STARTTLS_POLICY: ${GRAFANA_SMTP_STARTTLS_POLICY:-MandatoryStartTLS}
+      GF_SMTP_SKIP_VERIFY: ${GRAFANA_SMTP_SKIP_VERIFY:-false}
+      GF_SMTP_FROM_NAME: ${GRAFANA_SMTP_FROM_NAME:-Grafana alertes}
       # Read by grafana/provisioning/alerting/contact-points.yml
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-alerts@kobapay.local}
     volumes:

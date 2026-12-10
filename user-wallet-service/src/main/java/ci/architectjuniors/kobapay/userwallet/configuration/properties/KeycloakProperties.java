@@ -33,7 +33,8 @@ public record KeycloakProperties(
         @NotBlank @DefaultValue("kobapay") String realm,
         @NotBlank @DefaultValue("user-wallet-service-admin") String adminClientId,
         @NotBlank String adminClientSecret,
-        @NotNull @DefaultValue("5s") Duration timeout) {
+        @NotNull @DefaultValue("15s") Duration timeout,
+        @NotNull @DefaultValue("5s") Duration connectTimeout) {
 
     /**
      * Path of the OpenID Connect endpoints of the realm.

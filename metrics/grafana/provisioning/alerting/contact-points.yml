@@ -1,5 +1,47 @@
 apiVersion: 1
 
+templates:
+  - orgId: 1
+    name: kobapay-email
+    template: |
+      {{ define "kobapay.subject" -}}
+      {{ if eq .Status "firing" }}🔴 [ALERTE]{{ else }}🟢 [RÉSOLU]{{ end }} {{ .CommonLabels.alertname }}{{ if .CommonLabels.severity }} · {{ .CommonLabels.severity | toUpper }}{{ end }}{{ if .CommonAnnotations.summary }} – {{ .CommonAnnotations.summary }}{{ end }}
+      {{- end }}
+
+      {{ define "kobapay.alert" -}}
+      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      {{ if eq .Status "firing" }}🔴 EN COURS{{ else }}🟢 RÉSOLUE{{ end }} · {{ .Labels.alertname }}
+      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      📌 Résumé : {{ .Annotations.summary }}
+
+      📝 Ce qui s'est passé :
+      {{ .Annotations.description }}
+
+      ⚠️ Gravité : {{ .Labels.severity | toUpper }}
+      🧩 Application : {{ .Labels.application }}
+      {{ if .Labels.instance }}🖥️ Instance : {{ .Labels.instance }}
+      {{ end }}
+      🕐 Début : {{ .StartsAt.Format "02/01/2006 à 15:04:05" }}{{ if eq .Status "resolved" }}
+      🕑 Fin : {{ .EndsAt.Format "02/01/2006 à 15:04:05" }}{{ end }}
+
+      💥 Impact probable :
+      {{ .Annotations.impact }}
+
+      🛠️ Actions recommandées :
+      {{ .Annotations.action }}
+
+      🔗 Voir la règle : {{ .GeneratorURL }}
+      {{ if .DashboardURL }}🔗 Dashboard : {{ .DashboardURL }}
+      {{ end }}🔕 Mettre en silence : {{ .SilenceURL }}
+      {{ end }}
+
+      {{ define "kobapay.message" -}}
+      KobaPay · {{ len .Alerts.Firing }} alerte(s) en cours, {{ len .Alerts.Resolved }} résolue(s)
+
+      {{ range .Alerts.Firing }}{{ template "kobapay.alert" . }}{{ end }}
+      {{ range .Alerts.Resolved }}{{ template "kobapay.alert" . }}{{ end }}
+      {{- end }}
+
 contactPoints:
   - orgId: 1
     name: kobapay-email
@@ -9,6 +51,8 @@ contactPoints:
         settings:
           # Comma or semicolon separated list, from ALERT_EMAIL_TO in .env
           addresses: ${ALERT_EMAIL_TO}
+          subject: '{{ template "kobapay.subject" . }}'
+          message: '{{ template "kobapay.message" . }}'
 
 # Every alert goes to the contact point above
 policies:

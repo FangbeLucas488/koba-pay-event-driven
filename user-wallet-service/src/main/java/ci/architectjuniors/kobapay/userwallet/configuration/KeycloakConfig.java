@@ -18,7 +18,7 @@ public class KeycloakConfig {
     @Bean
     WebClient keycloakWebClient(WebClient.Builder builder, KeycloakProperties properties) {
         HttpClient httpClient = HttpClient.create()
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) properties.timeout().toMillis())
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) properties.connectTimeout().toMillis())
                 .responseTimeout(properties.timeout());
         return builder
                 .baseUrl(properties.baseUrl())

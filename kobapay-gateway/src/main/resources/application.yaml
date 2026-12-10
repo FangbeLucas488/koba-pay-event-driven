@@ -41,8 +41,8 @@ spring:
                 - RemoveRequestHeader=Origin
                 - SetPath=/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/logout
           httpclient:
-            connect-timeout: 3000 # ms to open a connection to a service
-            response-timeout: 60s # max wait for a service answer
+            connect-timeout: 5000 # ms to open a connection to a service
+            response-timeout: 120s # max wait for a service answer
             pool:
               # Tomcat closes an idle keep-alive connection after its timeout (60 s by default): never reuse one idle
               # for longer than 15 s, otherwise the first request after a pause hits a dead connection and fails
@@ -53,6 +53,12 @@ server:
   port: 8000
 
 koba-pay:
+  logging:
+    # Log files: one file per day (<service>-yyyy-MM-dd.<n>.log), a new numbered file when the size limit is reached
+    directory: ${LOG_DIR:logs}
+    max-file-size: ${LOG_MAX_FILE_SIZE:10MB}
+    max-history-days: ${LOG_MAX_HISTORY_DAYS:30}
+    total-size-cap: ${LOG_TOTAL_SIZE_CAP:1GB}
   gateway:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
     # Fault tolerance applied by ServiceIdRouteDefinitionLocator to every route that targets a microservice
@@ -76,12 +82,20 @@ koba-pay:
         max-backoff: 600ms
         factor: 2
       circuit-breaker:
-        # One circuit breaker PER service: a failing service never cuts the others off
-        sliding-window-size: 20
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50 # % of failed calls that opens the circuit
-        wait-duration-in-open-state: 15s
-        permitted-calls-in-half-open-state: 5
+        # One circuit breaker PER service: a failing service never cuts the others off.
+        # Production-sized: a small window would let a handful of slow requests (one user on a weak machine, one
+        # Keycloak hiccup) open the circuit for EVERY user of the service.
+        sliding-window-size: ${GATEWAY_CB_WINDOW_SIZE:100}
+        minimum-number-of-calls: ${GATEWAY_CB_MIN_CALLS:30} # the failure rate is ignored below this many calls
+        failure-rate-threshold: ${GATEWAY_CB_FAILURE_RATE:50} # % of failed calls that opens the circuit
+        # Calls slower than this are "slow"; the circuit also opens when 80 % of the window is slow. It is set
+        # below the response-timeout so that a service that answers, but too late, is detected before timeouts pile up.
+        slow-call-duration-threshold: ${GATEWAY_CB_SLOW_CALL_DURATION:60s}
+        slow-call-rate-threshold: ${GATEWAY_CB_SLOW_CALL_RATE:80}
+        wait-duration-in-open-state: ${GATEWAY_CB_OPEN_WAIT:30s}
+        permitted-calls-in-half-open-state: ${GATEWAY_CB_HALF_OPEN_CALLS:10}
+        # A half-open circuit that receives no traffic goes back to open instead of staying half-open forever
+        max-wait-duration-in-half-open-state: ${GATEWAY_CB_HALF_OPEN_MAX_WAIT:60s}
         status-codes:
           - INTERNAL_SERVER_ERROR
           - BAD_GATEWAY
