@@ -8,20 +8,38 @@
                (…-2026-12-09.1.log, …-2026-12-09.2.log, …); at midnight the numbering restarts with the new date.
                Old files are deleted after the retention period or when the total size cap is exceeded.
 
-    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment variables).
+    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment
+variables).
     Log levels stay under "logging.level" in application.yaml.
 -->
 <configuration>
 
-    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml" />
 
-    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="application"/>
-    <springProperty scope="context" name="LOG_DIR" source="koba-pay.logging.directory" defaultValue="logs"/>
-    <springProperty scope="context" name="LOG_MAX_FILE_SIZE" source="koba-pay.logging.max-file-size" defaultValue="10MB"/>
-    <springProperty scope="context" name="LOG_MAX_HISTORY_DAYS" source="koba-pay.logging.max-history-days" defaultValue="30"/>
-    <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP" source="koba-pay.logging.total-size-cap" defaultValue="1GB"/>
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name"
+        defaultValue="application" />
+    <springProperty scope="context" name="LOG_DIR" source="koba-pay.logging.directory"
+        defaultValue="logs" />
+    <springProperty scope="context" name="LOG_MAX_FILE_SIZE" source="koba-pay.logging.max-file-size"
+        defaultValue="10MB" />
+    <springProperty scope="context" name="LOG_MAX_HISTORY_DAYS"
+        source="koba-pay.logging.max-history-days" defaultValue="30" />
+    <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP"
+        source="koba-pay.logging.total-size-cap" defaultValue="1GB" />
 
-    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <!--
+        File log pattern, built for quick debugging:
+        date (ms precision, with timezone offset) | level | pid | thread | trace id | logger | message
+        - %-5level      : fixed-width level (aligned columns, easy to grep)
+        - %thread       : thread name, to follow concurrent requests
+        - %X{traceId}   : correlation id (MDC), empty if not set
+        - %logger{36}   : abbreviated logger name (component/class)
+        - %wEx          : stack trace, Spring Boot style (with %n at the end)
+    -->
+    <property name="FILE_LOG_PATTERN"
+        value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
+
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <!-- No <file> element on purpose: the file being written is already the dated one -->
@@ -40,8 +58,8 @@
     </appender>
 
     <root level="INFO">
-        <appender-ref ref="CONSOLE"/>
-        <appender-ref ref="FILE"/>
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="FILE" />
     </root>
 
 </configuration>

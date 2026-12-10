@@ -1,12 +1,15 @@
 apiVersion: 1
 
-# NB: Grafana expands $VAR in provisioning files, so every Go-template variable is written $$labels / $$values.
+# NB: Grafana expands $VAR in provisioning files and "$$" is NOT reliably unescaped in alert rules (the e-mail then showed
+# the raw "{{ ... .Labels ... }}" text). So the annotations never contain a "$": they use the dot form of the template
+# data (.Labels, .Values), which Grafana exposes under the same names as $labels / $values.
 
-# Four alerts, one rule each. Every rule is evaluated once per minute and fires per application (and per instance
+# Five alerts, one rule each. Every rule is evaluated once per minute and fires per application (and per instance
 # when the metric has one). Pipeline of a rule: A = Prometheus query, B = last value, C = threshold.
 # Thresholds use "gte" so the rule fires at the exact value written in its title (>= 80 %, >= 70 %).
 # Each rule links to the "KobaPay - Metrics" dashboard (uid kobapay-overview) through __dashboardUid__ / __panelId__,
 # which fills .DashboardURL and .PanelURL in the email template.
+# The wording of each e-mail (what happened, impact, what to do) lives in contact-points.yml, one body per rule.
 # Annotations read by the email template (kobapay-email):
 #   title     = French alert name shown in the subject and the alert block
 #   metric    = what the measured value is
@@ -28,13 +31,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Heap JVM de {{ $$labels.application }} à 80 % ou plus"
-          description: "{{ $$labels.application }} ({{ $$labels.instance }}) utilise {{ humanizePercentage $$values.B.Value }} de sa heap maximale, en continu depuis plus de 5 minutes (seuil : 80 %). Causes probables : pic de trafic, fuite mémoire ou gros objets gardés en mémoire."
-          impact: "Garbage collections fréquents et lenteurs. Si la heap continue de monter, le service finit en OutOfMemoryError et redémarre, ce qui interrompt les paiements et transferts en cours."
-          action: "1) Ouvrir le dashboard KobaPay - Metrics, section JVM health (panneaux heap et GC). 2) Chercher OutOfMemoryError ou des warnings GC dans les logs de l'application. 3) Si l'usage monte sans jamais redescendre, faire un heap dump et chercher une fuite. 4) En attendant, redémarrer ou scaler le service."
           title: "Mémoire JVM saturée"
           metric: "Heap JVM utilisée"
-          value: "{{ humanizePercentage $$values.B.Value }}"
+          value: "{{ humanizePercentage .Values.B.Value }}"
           threshold: "80 %"
           __dashboardUid__: kobapay-overview
           __panelId__: "22"
@@ -76,13 +75,9 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "70 % ou plus des requêtes de {{ $$labels.application }} finissent en 5xx"
-          description: "{{ $$labels.application }} : {{ humanizePercentage $$values.B.Value }} des requêtes des 5 dernières minutes ont renvoyé une erreur 5xx, depuis plus de 2 minutes (seuil : 70 %). Le service est quasiment indisponible. Causes probables : base de données injoignable, dépendance en panne, déploiement défectueux."
-          impact: "Les utilisateurs ne peuvent plus effectuer de paiements, de transferts ni d'opérations sur leur wallet. Les transactions en cours peuvent échouer ou rester dans un état incohérent."
-          action: "1) Consulter tout de suite les logs de l'application (stack traces des 5xx). 2) Vérifier PostgreSQL : disponibilité et pool de connexions. 3) Vérifier si un déploiement vient d'avoir lieu et faire un rollback si c'est le cas. 4) Une fois le service rétabli, contrôler les transactions restées en attente."
           title: "Taux d'erreurs 5xx critique"
           metric: "Part des requêtes en 5xx (5 dernières minutes)"
-          value: "{{ humanizePercentage $$values.B.Value }}"
+          value: "{{ humanizePercentage .Values.B.Value }}"
           threshold: "70 %"
           __dashboardUid__: kobapay-overview
           __panelId__: "12"
@@ -129,15 +124,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Disque de {{ $$labels.application }} rempli à 70 % ou plus"
-          description: "Le disque vu par {{ $$labels.application }} ({{ $$labels.instance }}) est rempli à {{ humanizePercentage $$values.B.Value }}, depuis plus de 5 minutes (seuil : 70 %). Causes probables : logs qui grossissent, images ou volumes Docker, fichiers temporaires."
-          # This metric measures the disk seen by the JVM (Spring Boot DiskSpaceMetrics), not the PostgreSQL disk:
-          # the impact only claims what this disk actually holds.
-          impact: "Au-delà de 90 %, l'application ne peut plus écrire ses fichiers (logs, fichiers temporaires), ce qui peut provoquer des erreurs ou un crash."
-          action: "1) Identifier ce qui occupe l'espace : docker system df, du -sh sur les dossiers de données et de logs. 2) Nettoyer les images et volumes inutilisés (docker system prune), faire une rotation ou purge des vieux logs. 3) Étendre le disque si la croissance est légitime."
           title: "Disque presque plein"
           metric: "Espace disque utilisé"
-          value: "{{ humanizePercentage $$values.B.Value }}"
+          value: "{{ humanizePercentage .Values.B.Value }}"
           threshold: "70 %"
           __dashboardUid__: kobapay-overview
           __panelId__: "31"
@@ -182,14 +171,9 @@ groups:
           # critical: routed to the 30-minute reminder policy of the contact point file.
           severity: critical
         annotations:
-          # The NoData alert carries no "application" label: fall back to a generic sentence.
-          summary: "{{ if $$labels.application }}{{ $$labels.application }} est injoignable{{ else }}Plus aucune cible KobaPay scrapée par Prometheus{{ end }}"
-          description: '{{ if $$labels.application }}Prometheus n''arrive plus à scraper {{ $$labels.application }} ({{ $$labels.instance }}) depuis plus d''1 minute.{{ else }}Prometheus ne renvoie plus aucune série up{job="kobapay"} depuis plus d''1 minute : cibles perdues ou configuration de scrape cassée.{{ end }}'
-          impact: "Le service est probablement arrêté : toutes ses opérations (paiements, transferts, wallet) sont indisponibles."
-          action: "1) Vérifier que le conteneur ou le process tourne (docker ps). 2) Consulter ses logs de démarrage. 3) Tester /actuator/health. 4) Redémarrer le service. Si aucune cible n'est listée, vérifier la page Targets de Prometheus et son fichier de scrape."
           title: "Service injoignable"
           metric: "Dernier scrape Prometheus"
-          value: "{{ if eq $$values.B.Value 1.0 }}réussi (up = 1){{ else }}échec (up = 0){{ end }}"
+          value: "{{ if .Labels.application }}{{ if eq .Values.B.Value 1.0 }}réussi (up = 1){{ else }}échec (up = 0){{ end }}{{ else }}aucune série up reçue{{ end }}"
           threshold: "up = 1 attendu"
           __dashboardUid__: kobapay-overview
           __panelId__: "2"
@@ -218,4 +202,48 @@ groups:
               expression: B
               conditions:
                 # Fires when up < 1, i.e. when the scrape failed.
+                - evaluator: { type: lt, params: [1] }
+
+      # ------------------------------------------------------------------ Infrastructure down (RabbitMQ, Keycloak)
+      # Same logic as "Service down", on the kobapay-infra job (see prometheus.yml). noDataState OK: if the job is not
+      # scraped at all (older Prometheus config), nothing fires.
+      - uid: kobapay-infra-down
+        title: Infrastructure down
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          title: "Infrastructure injoignable"
+          metric: "Dernier scrape Prometheus"
+          value: "{{ if eq .Values.B.Value 1.0 }}réussi (up = 1){{ else }}échec (up = 0){{ end }}"
+          threshold: "up = 1 attendu"
+          __dashboardUid__: kobapay-overview
+          __panelId__: "2"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # 1 = last scrape succeeded, 0 = component unreachable.
+              expr: up{job="kobapay-infra"}
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
                 - evaluator: { type: lt, params: [1] }

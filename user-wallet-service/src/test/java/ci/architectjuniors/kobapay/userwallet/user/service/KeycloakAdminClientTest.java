@@ -209,7 +209,7 @@ class KeycloakAdminClientTest {
                 .build();
         KeycloakProperties properties = new KeycloakProperties(
                 "http://keycloak.test", "kobapay",
-                "admin-client", "admin-secret", Duration.ofSeconds(3));
+                "admin-client", "admin-secret", Duration.ofSeconds(15), Duration.ofSeconds(5));
         return new KeycloakAdminClient(webClient, properties);
     }
 

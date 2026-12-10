@@ -1,0 +1,410 @@
+2026-12-10T19:20:25.484Z INFO  2816 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : Starting AuthControllerSecurityTest using Java 25.0.1 with PID 2816 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T19:20:25.488Z INFO  2816 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T19:21:18.216Z INFO  2816 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:18.218Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:18.223Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 3 ms
+2026-12-10T19:21:18.385Z INFO  2816 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : Started AuthControllerSecurityTest in 70.407 seconds (process running for 98.137)
+2026-12-10T19:21:19.765Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {firstName=must not be blank, lastName=must not be blank, email=must not be blank, password=must not be blank, phoneNumber=must not be blank} | URI: /auth/register
+2026-12-10T19:21:20.084Z INFO  2816 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest]: AuthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T19:21:20.134Z INFO  2816 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest
+2026-12-10T19:21:20.137Z INFO  2816 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest]: AuthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T19:21:20.157Z INFO  2816 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest
+2026-12-10T19:21:20.826Z INFO  2816 --- [           main] [] o.s.b.d.r.RestartApplicationListener : Restart disabled due to context in which it is running
+2026-12-10T19:21:20.964Z INFO  2816 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : Starting AuthControllerTest using Java 25.0.1 with PID 2816 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T19:21:20.965Z INFO  2816 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T19:21:22.209Z INFO  2816 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:22.209Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:22.212Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 2 ms
+2026-12-10T19:21:22.244Z INFO  2816 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : Started AuthControllerTest in 1.42 seconds (process running for 101.997)
+2026-12-10T19:21:22.602Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T19:21:22.665Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T19:21:22.710Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T19:21:22.744Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T19:21:23.004Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Cet email est déjà utilisé | URI: /auth/register
+2026-12-10T19:21:23.044Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T19:21:23.079Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T19:21:23.115Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T19:21:23.155Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=must not be blank} | URI: /auth/register
+2026-12-10T19:21:23.194Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=must not be blank} | URI: /auth/register
+2026-12-10T19:21:23.353Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T19:21:23.395Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T19:21:23.423Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T19:21:23.467Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T19:21:23.503Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T19:21:23.538Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T19:21:23.595Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /auth/register
+2026-12-10T19:21:23.675Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T19:21:23.722Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T19:21:23.754Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T19:21:23.775Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T19:21:24.946Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:24.947Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:24.949Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:25.016Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /users
+2026-12-10T19:21:25.051Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.051Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.052Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:25.116Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number, lastName=Invalid last name (letters, spaces, hyphens, and apostrophes only), email=Invalid email address} | URI: /users
+2026-12-10T19:21:25.305Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.306Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.310Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.343Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.375Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.375Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.376Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.405Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.439Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.439Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.439Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.462Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.495Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.496Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.496Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.522Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.559Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.563Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.564Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:25.590Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.709Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.711Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.712Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.744Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T19:21:25.774Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.775Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.776Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:25.806Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.807Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.807Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:25.863Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:25.864Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:25.864Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.134Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.134Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.135Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.143Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Suppression impossible : solde non nul | URI: /users/1
+2026-12-10T19:21:26.195Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.196Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.197Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.226Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Ce numéro de téléphone est déjà utilisé | URI: /users
+2026-12-10T19:21:26.299Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.299Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.300Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:26.352Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Vous ne pouvez pas retirer votre propre rôle administrateur | URI: /users/5
+2026-12-10T19:21:26.405Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.406Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.406Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.522Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.523Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.523Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.700Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.700Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.701Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.722Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Cet email est déjà utilisé | URI: /users/1
+2026-12-10T19:21:26.751Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.751Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.751Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:26.755Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T19:21:26.779Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.779Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.780Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:26.809Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=size must be between 0 and 100} | URI: /users
+2026-12-10T19:21:26.934Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:26.934Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:26.935Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:27.030Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.031Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.031Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.069Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.069Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.069Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.099Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.100Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.100Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.139Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.139Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.139Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.198Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.205Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.206Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.220Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /users
+2026-12-10T19:21:27.281Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.281Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.282Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:27.300Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {firstName=First name is required} | URI: /users/1
+2026-12-10T19:21:27.326Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.326Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.326Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.330Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T19:21:27.353Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.353Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.353Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.370Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T19:21:27.392Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.393Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.393Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.422Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.422Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.423Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:27.427Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'id': abc | URI: /users/abc
+2026-12-10T19:21:27.520Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.521Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.521Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.525Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'role': SUPERHERO | URI: /users
+2026-12-10T19:21:27.576Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:27.577Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:27.577Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:27.580Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Vous ne pouvez pas supprimer votre propre compte | URI: /users/5
+2026-12-10T19:21:29.694Z WARN  2816 --- [           main] [] c.a.k.u.s.k.KeycloakAdminClient      : Adopting orphan Keycloak user kc-user-existing left by an earlier failed creation
+2026-12-10T19:21:30.324Z WARN  2816 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T19:21:30.488Z WARN  2816 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 5 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T19:21:30.515Z WARN  2816 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T19:21:30.542Z WARN  2816 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T19:21:30.617Z INFO  2816 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest]: WalletControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T19:21:30.835Z INFO  2816 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest
+2026-12-10T19:21:30.839Z INFO  2816 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest]: WalletControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T19:21:30.866Z INFO  2816 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest
+2026-12-10T19:21:30.880Z INFO  2816 --- [           main] [] o.s.b.d.r.RestartApplicationListener : Restart disabled due to context in which it is running
+2026-12-10T19:21:31.275Z INFO  2816 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : Starting WalletControllerSecurityTest using Java 25.0.1 with PID 2816 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T19:21:31.276Z INFO  2816 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T19:21:33.044Z INFO  2816 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.045Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.047Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 2 ms
+2026-12-10T19:21:33.070Z INFO  2816 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : Started WalletControllerSecurityTest in 2.192 seconds (process running for 112.822)
+2026-12-10T19:21:33.127Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Access denied | URI: /wallets
+2026-12-10T19:21:33.211Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Access denied | URI: /wallets/1
+2026-12-10T19:21:33.397Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.397Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.398Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:33.428Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.429Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.429Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.432Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/users/99
+2026-12-10T19:21:33.450Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.451Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.451Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.454Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/99/balance
+2026-12-10T19:21:33.473Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.474Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.474Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.500Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.500Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.501Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T19:21:33.503Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/99
+2026-12-10T19:21:33.520Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.521Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.521Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.546Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.547Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.547Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.567Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.567Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.568Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T19:21:33.571Z WARN  2816 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'id': abc | URI: /wallets/abc
+2026-12-10T19:21:33.592Z INFO  2816 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T19:21:33.592Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T19:21:33.593Z INFO  2816 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:37:56.956Z INFO  2136 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : Starting AuthControllerSecurityTest using Java 25.0.1 with PID 2136 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T21:37:59.943Z INFO  2136 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T21:38:41.819Z INFO  2136 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:41.821Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:41.828Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 5 ms
+2026-12-10T21:38:42.000Z INFO  2136 --- [           main] [] a.k.u.a.c.AuthControllerSecurityTest : Started AuthControllerSecurityTest in 55.036 seconds (process running for 73.114)
+2026-12-10T21:38:44.096Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {firstName=must not be blank, phoneNumber=must not be blank, email=must not be blank, password=must not be blank, lastName=must not be blank} | URI: /auth/register
+2026-12-10T21:38:44.330Z INFO  2136 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest]: AuthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T21:38:44.414Z INFO  2136 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest
+2026-12-10T21:38:44.418Z INFO  2136 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest]: AuthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T21:38:44.454Z INFO  2136 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.auth.controller.AuthControllerTest
+2026-12-10T21:38:45.057Z INFO  2136 --- [           main] [] o.s.b.d.r.RestartApplicationListener : Restart disabled due to context in which it is running
+2026-12-10T21:38:45.178Z INFO  2136 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : Starting AuthControllerTest using Java 25.0.1 with PID 2136 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T21:38:45.178Z INFO  2136 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T21:38:46.476Z INFO  2136 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:46.476Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:46.479Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 2 ms
+2026-12-10T21:38:46.506Z INFO  2136 --- [           main] [] c.a.k.u.a.c.AuthControllerTest       : Started AuthControllerTest in 1.45 seconds (process running for 77.619)
+2026-12-10T21:38:47.030Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T21:38:47.133Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T21:38:47.187Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T21:38:47.222Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T21:38:48.038Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Cet email est déjà utilisé | URI: /auth/register
+2026-12-10T21:38:48.068Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {password=Mot de passe : 8 à 64 caractères ASCII, avec au moins une lettre et un chiffre} | URI: /auth/register
+2026-12-10T21:38:48.094Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T21:38:48.121Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T21:38:48.157Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T21:38:48.186Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T21:38:48.219Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Nom invalide (lettres, espaces, - et ' uniquement)} | URI: /auth/register
+2026-12-10T21:38:48.295Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T21:38:48.383Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T21:38:48.410Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T21:38:48.439Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T21:38:48.470Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Numéro ivoirien invalide} | URI: /auth/register
+2026-12-10T21:38:48.503Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /auth/register
+2026-12-10T21:38:48.528Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T21:38:48.579Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T21:38:48.629Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T21:38:48.666Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {email=Email invalide} | URI: /auth/register
+2026-12-10T21:38:50.311Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:50.312Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:50.312Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:50.395Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /users
+2026-12-10T21:38:50.432Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:50.432Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:50.432Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:50.890Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=Invalid last name (letters, spaces, hyphens, and apostrophes only), phoneNumber=Invalid Ivorian phone number, email=Invalid email address} | URI: /users
+2026-12-10T21:38:51.012Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.012Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.013Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.046Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.107Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.109Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.113Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.267Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.299Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.299Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.300Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:51.322Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.349Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.349Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.350Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:51.381Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.409Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.409Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.410Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.436Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.465Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.466Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.466Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.605Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {phoneNumber=Invalid Ivorian phone number} | URI: /users
+2026-12-10T21:38:51.655Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.655Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.655Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.683Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.683Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.684Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.772Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.773Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.773Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:51.996Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:51.997Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:51.998Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.004Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Suppression impossible : solde non nul | URI: /users/1
+2026-12-10T21:38:52.145Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.148Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.151Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.181Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Ce numéro de téléphone est déjà utilisé | URI: /users
+2026-12-10T21:38:52.289Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.290Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.290Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.311Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Vous ne pouvez pas retirer votre propre rôle administrateur | URI: /users/5
+2026-12-10T21:38:52.337Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.338Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.338Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.374Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.374Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.374Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.397Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.441Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.442Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:52.477Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Cet email est déjà utilisé | URI: /users/1
+2026-12-10T21:38:52.556Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.556Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.556Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.563Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T21:38:52.596Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.597Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.597Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.619Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {lastName=size must be between 0 and 100} | URI: /users
+2026-12-10T21:38:52.645Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.645Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.645Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.694Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.694Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.694Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.743Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.743Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.743Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.767Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.768Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.768Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:52.918Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.918Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.920Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:52.979Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:52.979Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:52.980Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:52.984Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Unreadable request body | URI: /users
+2026-12-10T21:38:53.009Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.010Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.010Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.022Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Request validation failed: {firstName=First name is required} | URI: /users/1
+2026-12-10T21:38:53.044Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.044Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.045Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:38:53.047Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T21:38:53.077Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.077Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.077Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.092Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Utilisateur introuvable (id=99) | URI: /users/99
+2026-12-10T21:38:53.111Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.111Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.111Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.139Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.139Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.139Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.142Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'id': abc | URI: /users/abc
+2026-12-10T21:38:53.275Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.275Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.276Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.280Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'role': SUPERHERO | URI: /users
+2026-12-10T21:38:53.318Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:38:53.318Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:38:53.318Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:38:53.322Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Business conflict: Vous ne pouvez pas supprimer votre propre compte | URI: /users/5
+2026-12-10T21:39:02.955Z WARN  2136 --- [           main] [] c.a.k.u.s.k.KeycloakAdminClient      : Adopting orphan Keycloak user kc-user-existing left by an earlier failed creation
+2026-12-10T21:39:03.754Z WARN  2136 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T21:39:03.976Z WARN  2136 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 5 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T21:39:03.996Z WARN  2136 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T21:39:04.013Z WARN  2136 --- [           main] [] c.a.k.u.s.user.UserServiceImpl       : User 1 has no Keycloak account: only the KobaPay profile was updated
+2026-12-10T21:39:04.062Z INFO  2136 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest]: WalletControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T21:39:04.347Z INFO  2136 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest
+2026-12-10T21:39:04.349Z INFO  2136 --- [           main] [] s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest]: WalletControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-10T21:39:04.395Z INFO  2136 --- [           main] [] .c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ci.architectjuniors.kobapay.userwallet.UserWalletServiceApplication for test class ci.architectjuniors.kobapay.userwallet.wallet.controller.WalletControllerSecurityTest
+2026-12-10T21:39:04.413Z INFO  2136 --- [           main] [] o.s.b.d.r.RestartApplicationListener : Restart disabled due to context in which it is running
+2026-12-10T21:39:04.683Z INFO  2136 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : Starting WalletControllerSecurityTest using Java 25.0.1 with PID 2136 (started by user in C:\Users\user\Desktop\kobapay-event-driven\user-wallet-service)
+2026-12-10T21:39:04.684Z INFO  2136 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T21:39:06.643Z INFO  2136 --- [           main] [] b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:06.644Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:06.646Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 2 ms
+2026-12-10T21:39:06.713Z INFO  2136 --- [           main] [] k.u.w.c.WalletControllerSecurityTest : Started WalletControllerSecurityTest in 2.302 seconds (process running for 97.827)
+2026-12-10T21:39:06.810Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Access denied | URI: /wallets
+2026-12-10T21:39:07.099Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Access denied | URI: /wallets/1
+2026-12-10T21:39:07.289Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.289Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.290Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:39:07.323Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.323Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.324Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.327Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/users/99
+2026-12-10T21:39:07.417Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.418Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.418Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.421Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/99/balance
+2026-12-10T21:39:07.443Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.443Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.443Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.474Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.475Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.475Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.477Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Resource not found: Portefeuille introuvable (id=99) | URI: /wallets/99
+2026-12-10T21:39:07.497Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.497Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.498Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 1 ms
+2026-12-10T21:39:07.521Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.521Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.521Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.539Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.539Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.540Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms
+2026-12-10T21:39:07.542Z WARN  2136 --- [           main] [] c.a.k.c.e.CommonExceptionHandler     : Invalid parameter 'id': abc | URI: /wallets/abc
+2026-12-10T21:39:07.557Z INFO  2136 --- [           main] [] o.s.mock.web.MockServletContext      : Initializing Spring TestDispatcherServlet ''
+2026-12-10T21:39:07.557Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Initializing Servlet ''
+2026-12-10T21:39:07.557Z INFO  2136 --- [           main] [] o.s.t.w.s.TestDispatcherServlet      : Completed initialization in 0 ms

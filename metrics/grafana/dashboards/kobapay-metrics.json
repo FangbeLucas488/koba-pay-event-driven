@@ -62,7 +62,7 @@
       "id": 2,
       "type": "stat",
       "title": "Services up",
-      "description": "Number of scraped services that answer",
+      "description": "Number of scraped services and infrastructure components (RabbitMQ, Keycloak) that answer",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -79,7 +79,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(up{job=\"kobapay\", application=~\"$application\"} == 1) or vector(0)",
+          "expr": "count(up{job=~\"kobapay|kobapay-infra\", application=~\"$application\"} == 1) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "editorMode": "code",
@@ -90,7 +90,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "none",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -153,7 +153,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -184,7 +184,7 @@
       "id": 4,
       "type": "stat",
       "title": "5xx rate",
-      "description": "Alert at \u2265 70%",
+      "description": "Alert at ≥ 70%",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -212,7 +212,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -279,7 +279,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -318,7 +318,7 @@
       "id": 6,
       "type": "stat",
       "title": "Max JVM heap",
-      "description": "Alert at \u2265 80%",
+      "description": "Alert at ≥ 80%",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -346,7 +346,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -385,7 +385,7 @@
       "id": 7,
       "type": "stat",
       "title": "Max disk usage",
-      "description": "Alert at \u2265 70%",
+      "description": "Alert at ≥ 70%",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -413,7 +413,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "noValue": "\u2013",
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -589,7 +589,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "5xx rate (share of requests)",
-      "description": "Red line = alert threshold (\u2265 70%)",
+      "description": "Red line = alert threshold (≥ 70%)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1075,7 +1075,7 @@
       "id": 22,
       "type": "timeseries",
       "title": "Heap used (share of the maximum)",
-      "description": "Red line = alert threshold (\u2265 80%)",
+      "description": "Red line = alert threshold (≥ 80%)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1569,7 +1569,7 @@
       "id": 31,
       "type": "timeseries",
       "title": "Disk usage",
-      "description": "Red line = alert threshold (\u2265 70%)",
+      "description": "Red line = alert threshold (≥ 70%)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1667,6 +1667,360 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "type": "row",
+      "title": "Circuit breakers",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 81
+      },
+      "panels": []
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "Circuit state",
+      "description": "Current state of each circuit breaker (one per service routed by the gateway). A circuit appears after its first request.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 82
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"half_open\"}) * 1 + sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"open\"}) * 2 + sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"forced_open\"}) * 3",
+          "legendFormat": "{{name}}",
+          "refId": "A",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "CLOSED",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "HALF-OPEN",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "OPEN",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "FORCED OPEN",
+                  "color": "red",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 35,
+      "type": "state-timeline",
+      "title": "Circuit state over time",
+      "description": "0 = closed, 1 = half-open, 2 = open",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 82
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"half_open\"}) * 1 + sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"open\"}) * 2 + sum by (name) (resilience4j_circuitbreaker_state{application=~\"$application\", state=\"forced_open\"}) * 3",
+          "legendFormat": "{{name}}",
+          "refId": "A",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "CLOSED",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "HALF-OPEN",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "OPEN",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "FORCED OPEN",
+                  "color": "red",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "type": "timeseries",
+      "title": "Failure rate",
+      "description": "Share of failed calls in the sliding window (hidden until the minimum number of calls is reached)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 90
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "resilience4j_circuitbreaker_failure_rate{application=~\"$application\"} >= 0",
+          "legendFormat": "{{name}}",
+          "refId": "A",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "type": "timeseries",
+      "title": "Calls per second",
+      "description": "Calls by outcome: successful, failed (counted by the breaker) or ignored",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 90
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name, kind) (rate(resilience4j_circuitbreaker_calls_seconds_count{application=~\"$application\"}[$__rate_interval]))",
+          "legendFormat": "{{name}} · {{kind}}",
+          "refId": "A",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 38,
+      "type": "timeseries",
+      "title": "Calls rejected (circuit open)",
+      "description": "Calls refused without reaching the service because the circuit is open",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 90
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(resilience4j_circuitbreaker_not_permitted_calls_total{application=~\"$application\"}[$__rate_interval]))",
+          "legendFormat": "{{name}}",
+          "refId": "A",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
           "custom": {
             "lineWidth": 2,
             "fillOpacity": 12,
