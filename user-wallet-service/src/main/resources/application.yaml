@@ -82,6 +82,12 @@ logging:
     ci.architectjuniors.kobapay.userwallet: ${APP_LOG_LEVEL:INFO}
 
 koba-pay:
+  logging:
+    # Log files: one file per day (<service>-yyyy-MM-dd.<n>.log), a new numbered file when the size limit is reached
+    directory: ${LOG_DIR:logs}
+    max-file-size: ${LOG_MAX_FILE_SIZE:10MB}
+    max-history-days: ${LOG_MAX_HISTORY_DAYS:30}
+    total-size-cap: ${LOG_TOTAL_SIZE_CAP:1GB}
   api:
     title: Koba-Pay User Wallet Service API
     description: Users, authentication, roles and wallets of the Koba-Pay Mobile Money Super App. Amounts are in XOF (no decimals).
@@ -119,7 +125,8 @@ koba-pay:
     base-url: ${KEYCLOAK_BASE_URL:http://localhost:8180}
     # Timeout of each HTTP call. An account creation can make six sequential Keycloak calls on a cold token with
     # reconciliation, so keep this short enough to fit the 8-second whole-attempt time limiter below.
-    timeout: 10s
+    timeout: ${KEYCLOAK_READ_TIMEOUT:15s}
+    connect-timeout: ${KEYCLOAK_CONNECT_TIMEOUT:5s}
     realm: ${KEYCLOAK_REALM:kobapay}
     # Service account that creates, updates and deletes the users in Keycloak
     admin-client-id: user-wallet-service-admin
@@ -171,10 +178,8 @@ resilience4j:
   retry:
     instances:
       user-provisioning:
-        max-attempts: 3 # the first attempt + 2 retries
-        wait-duration: 300ms
-        enable-exponential-backoff: true
-        exponential-backoff-multiplier: 2
+        max-attempts: 2
+        wait-duration: 1s
         # Only transient failures: a duplicate (409), a bad request or a wrong secret never gets better by retrying
         retry-exceptions:
           - ci.architectjuniors.kobapay.userwallet.exception.KeycloakUnavailableException
@@ -182,5 +187,5 @@ resilience4j:
   timelimiter:
     instances:
       user-provisioning:
-        timeout-duration: 30s # per attempt, for the whole creation
+        timeout-duration: 45s # per attempt, for the whole creation
         cancel-running-future: true

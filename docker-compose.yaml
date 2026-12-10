@@ -146,6 +146,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - user_wallet_logs:/app/logs
     ports:
       # Local development only: the public entry point is the gateway
       - "8080:8080"
@@ -207,6 +209,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - transaction_logs:/app/logs
     ports:
       - "8081:8081"
 
@@ -229,6 +233,8 @@ services:
       KEYCLOAK_BASE_URL: http://keycloak:8080
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+    volumes:
+      - gateway_logs:/app/logs
     ports:
       - "${GATEWAY_PORT:-8000}:8000"
 
@@ -269,3 +275,7 @@ volumes:
   transaction_db_data:
   keycloak_data:
   rabbitmq_data:
+  # Log files of the services (one file per day), kept when a container is recreated
+  user_wallet_logs:
+  transaction_logs:
+  gateway_logs:
