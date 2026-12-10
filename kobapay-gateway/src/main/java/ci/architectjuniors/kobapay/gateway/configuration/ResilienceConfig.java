@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Configuration;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig.SlidingWindowType;
+import io.github.resilience4j.micrometer.tagged.TaggedCircuitBreakerMetrics;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -24,7 +26,7 @@ public class ResilienceConfig {
 
     @Bean
     Customizer<ReactiveResilience4JCircuitBreakerFactory> defaultCircuitBreakerCustomizer(
-            GatewayProperties properties) {
+            GatewayProperties properties, MeterRegistry meterRegistry) {
         GatewayProperties.CircuitBreaker breaker = properties.resilience().circuitBreaker();
         GatewayProperties.TimeLimiter limiter = properties.resilience().timeLimiter();
 
@@ -43,6 +45,10 @@ public class ResilienceConfig {
                 .build();
 
         return factory -> {
+            // Publish every circuit (state, failure rate, calls) on /actuator/prometheus for the Grafana dashboard.
+            // Circuits created later, on the first request of a service, are bound automatically.
+            TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(factory.getCircuitBreakerRegistry())
+                    .bindTo(meterRegistry);
             // Log every circuit state change (CLOSED -> OPEN -> HALF_OPEN ...)
             factory.getCircuitBreakerRegistry().getEventPublisher().onEntryAdded(added ->
                     added.getAddedEntry().getEventPublisher().onStateTransition(event ->

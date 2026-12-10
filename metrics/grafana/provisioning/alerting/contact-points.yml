@@ -1,7 +1,10 @@
 apiVersion: 1
 
-# NB: Grafana expands $VAR in provisioning files. The templates below use only dot syntax (.Labels, .Status),
-# so no escaping is needed here. ${ALERT_EMAIL_TO} is expanded on purpose.
+# NB: Grafana expands $VAR in provisioning files. The templates below use only dot syntax (.Labels, .Status) and
+# never declare a "$variable", so no escaping is needed here. ${ALERT_EMAIL_TO} is expanded on purpose.
+#
+# Structure: shared blocks (measure, facts, links) + one "kobapay.body.<alert>" per rule, chosen in "kobapay.alert"
+# from the alert name (= the rule title in alert-rules.yml: rename a rule there and update the match here).
 
 templates:
   - orgId: 1
@@ -17,6 +20,9 @@ templates:
       {{ define "kobapay.appName" -}}
       {{ if not . }}–
       {{- else if match "(?i)gateway" . }}API Gateway
+      {{- else if match "(?i)discovery|eureka" . }}Discovery Server (Eureka)
+      {{- else if match "(?i)rabbit" . }}RabbitMQ
+      {{- else if match "(?i)keycloak" . }}Keycloak
       {{- else if match "(?i)uws|user.?wallet" . }}User Wallet Service (UWS)
       {{- else if match "(?i)tms|transaction" . }}Transaction Management Service (TMS)
       {{- else }}{{ . }}{{ end }}
@@ -29,40 +35,194 @@ templates:
 
       {{- /* Email subject. */ -}}
       {{ define "kobapay.subject" -}}
-      {{ if eq .Status "firing" }}🔴 [ALERTE]{{ else }}🟢 [RÉSOLU]{{ end }} {{ or .CommonAnnotations.title .CommonLabels.rulename .CommonLabels.alertname }}
+      {{ if eq .Status "firing" }}🔴 [ALERTE]{{ else }}🟢 [RÉSOLU]{{ end }}
+      {{- if gt (len .Alerts) 1 }} KobaPay · {{ len .Alerts }} alertes
+      {{- else }} {{ or .CommonAnnotations.title .CommonLabels.rulename .CommonLabels.alertname }}
       {{- if .CommonLabels.application }} · {{ template "kobapay.appName" .CommonLabels.application }}{{ end }}
       {{- if .CommonLabels.severity }} · {{ template "kobapay.severity" .CommonLabels.severity }}{{ end }}
       {{- end }}
+      {{- end }}
 
-      {{- /* One alert block. The measured value comes from the rule annotations (metric, value, threshold). */ -}}
+      {{- /* ================= Blocks shared by every alert ================= */ -}}
+
+      {{- /* Measured value line. metric / value / threshold come from the rule annotations. */ -}}
+      {{ define "kobapay.measure" -}}
+      📊 {{ or .Annotations.metric "Valeur mesurée" }} : {{ or .Annotations.value .ValueString "–" }}{{ if .Annotations.threshold }} (seuil : {{ .Annotations.threshold }}){{ end }}
+      {{- end }}
+
+      {{- /* Local URL of an instance: host.docker.internal is only the name Prometheus uses, from the host it is localhost. */ -}}
+      {{ define "kobapay.url" -}}
+      http://{{ reReplaceAll "host\\.docker\\.internal" "localhost" .Labels.instance }}
+      {{- end }}
+
+      {{- /* Severity, component, instance and dates. */ -}}
+      {{ define "kobapay.facts" -}}
+      ⚠️ Gravité : {{ template "kobapay.severity" .Labels.severity }}
+      🧩 Composant : {{ template "kobapay.appName" .Labels.application }}
+      {{ if .Labels.instance }}🖥️ Instance : {{ .Labels.instance }}
+      {{ end }}🕐 Début : {{ .StartsAt.Format "02/01/2006 à 15:04:05" }}{{ if eq .Status "resolved" }}
+      🕑 Fin : {{ .EndsAt.Format "02/01/2006 à 15:04:05" }}{{ end }}
+      {{- end }}
+
+      {{- /* Rule, dashboard and silence links. DashboardURL is only filled when the rule has a __dashboardUid__ annotation. */ -}}
+      {{ define "kobapay.links" -}}
+      🔗 Voir la règle : {{ .GeneratorURL }}
+      {{ if .DashboardURL }}🔗 Dashboard : {{ .DashboardURL }}
+      {{ end }}🔕 Mettre en silence : {{ .SilenceURL }}
+      {{- end }}
+
+      {{- /* ================= One body per alert, chosen by the alert name (= rule title) ================= */ -}}
+
+      {{- /* Service down: a KobaPay service (gateway, discovery, UWS, TMS) is not scraped any more. */ -}}
+      {{ define "kobapay.body.service-down" -}}
+      {{ if eq .Status "firing" -}}
+      📝 Ce qui se passe :
+      {{ if .Labels.application -}}
+      {{ template "kobapay.appName" .Labels.application }} ne répond plus : Prometheus n'arrive plus à lire ses métriques sur {{ .Labels.instance }} depuis plus d'1 minute.
+      {{- else -}}
+      Prometheus ne reçoit plus aucune métrique des services KobaPay depuis plus d'1 minute : tous les services sont arrêtés, ou la configuration de scrape est cassée.
+      {{- end }}
+
+      💥 Impact :
+      {{ if not .Labels.application -}}
+      Plus aucune supervision : les prochaines pannes ne seront pas détectées.
+      {{- else if match "(?i)gateway" .Labels.application -}}
+      Plus aucune requête client n'atteint les services : l'application est entièrement inaccessible (connexion, paiements, transferts, wallet).
+      {{- else if match "(?i)discovery" .Labels.application -}}
+      Plus de découverte de services : les nouvelles instances ne s'enregistrent plus, et le gateway ne retrouve plus ses services s'il redémarre ou si son cache expire. Les services déjà connus continuent de fonctionner un moment.
+      {{- else if match "(?i)uws|user.?wallet" .Labels.application -}}
+      Inscriptions, connexions, consultation et mouvements de wallet impossibles.
+      {{- else if match "(?i)tms|transaction" .Labels.application -}}
+      Paiements et transferts impossibles ; les transactions en cours peuvent rester en attente.
+      {{- else -}}
+      Le service est probablement arrêté : ses opérations sont indisponibles.
+      {{- end }}
+
+      🛠️ Que faire :
+      {{ if .Labels.application -}}
+      1) Vérifier que le service tourne (docker ps, ou la fenêtre Run de l'IDE). 2) Lire ses logs de démarrage. 3) Tester {{ template "kobapay.url" . }}/actuator/health. 4) Le redémarrer.{{ if match "(?i)discovery" .Labels.application }} Les autres services se réenregistrent seuls une fois le Discovery Server relancé.{{ end }}
+      {{- else -}}
+      Ouvrir la page Targets de Prometheus (http://localhost:9090/targets) et vérifier metrics/prometheus/prometheus.yml.
+      {{- end }}
+      {{- else -}}
+      ✅ Retour à la normale : {{ template "kobapay.appName" .Labels.application }} répond de nouveau, Prometheus lit à nouveau ses métriques.
+      {{- end }}
+      {{- end }}
+
+      {{- /* Infrastructure down: RabbitMQ or Keycloak is not scraped any more. */ -}}
+      {{ define "kobapay.body.infra-down" -}}
+      {{ if eq .Status "firing" -}}
+      📝 Ce qui se passe :
+      {{ template "kobapay.appName" .Labels.application }} ne répond plus : Prometheus n'arrive plus à lire ses métriques sur {{ .Labels.instance }} depuis plus d'1 minute.
+
+      💥 Impact :
+      {{ if match "(?i)rabbit" .Labels.application -}}
+      Les commandes et résultats de mouvements wallet ne circulent plus : les paiements et transferts échouent ou restent en attente tant que le broker est coupé.
+      {{- else if match "(?i)keycloak" .Labels.application -}}
+      Plus d'authentification : connexions, inscriptions et renouvellements de token impossibles pour tous les utilisateurs.
+      {{- else -}}
+      Un composant dont dépendent les services est indisponible.
+      {{- end }}
+
+      🛠️ Que faire :
+      {{ if match "(?i)rabbit" .Labels.application -}}
+      1) docker ps puis docker logs kobapay-rabbitmq. 2) Ouvrir http://localhost:15672 (console) et http://localhost:15692/metrics. 3) Redémarrer le broker. 4) Une fois rétabli, contrôler la dead letter queue et les transactions en attente.
+      {{- else if match "(?i)keycloak" .Labels.application -}}
+      1) docker ps puis docker logs keycloak. 2) Tester http://localhost:9000/health/ready. 3) Redémarrer Keycloak (démarrage lent, compter jusqu'à 3 minutes). 4) Vérifier ensuite que les connexions refonctionnent.
+      {{- else -}}
+      1) Vérifier que le conteneur tourne (docker ps). 2) Lire ses logs. 3) Vérifier la page Targets de Prometheus.
+      {{- end }}
+      {{- else -}}
+      ✅ Retour à la normale : {{ template "kobapay.appName" .Labels.application }} répond de nouveau.
+      {{- end }}
+      {{- end }}
+
+      {{- /* HTTP 5xx: the service answers, but almost every request fails. */ -}}
+      {{ define "kobapay.body.http-5xx" -}}
+      {{ if eq .Status "firing" -}}
+      📝 Ce qui se passe :
+      {{ .Annotations.value }} des requêtes traitées par {{ template "kobapay.appName" .Labels.application }} ces 5 dernières minutes ont renvoyé une erreur 5xx, depuis plus de 2 minutes. Le service tourne, mais échoue presque toutes ses requêtes.
+
+      💥 Impact :
+      {{ if match "(?i)gateway" .Labels.application -}}
+      Les clients reçoivent des erreurs sur presque toutes leurs actions. Cause fréquente : un service en aval en panne ou un circuit breaker ouvert.
+      {{- else -}}
+      Les paiements, transferts et opérations wallet échouent ; les transactions en cours peuvent rester dans un état incohérent.
+      {{- end }}
+
+      🛠️ Que faire :
+      {{ if match "(?i)gateway" .Labels.application -}}
+      1) Dashboard, section « Circuit breakers » : un circuit OPEN désigne le service en cause. 2) Regarder les alertes « Service injoignable » en cours. 3) Lire les logs du gateway.
+      {{- else -}}
+      1) Lire les logs (stack traces des 5xx). 2) Vérifier PostgreSQL (disponibilité, pool de connexions), RabbitMQ et Keycloak. 3) Si un déploiement vient d'avoir lieu, faire un rollback. 4) Une fois rétabli, contrôler les transactions en attente et la dead letter queue RabbitMQ.
+      {{- end }}
+      {{- else -}}
+      ✅ Retour à la normale : la part de requêtes en 5xx de {{ template "kobapay.appName" .Labels.application }} est repassée sous le seuil.
+      {{- end }}
+      {{- end }}
+
+      {{- /* JVM heap: memory of the Java process is almost full. */ -}}
+      {{ define "kobapay.body.jvm-heap" -}}
+      {{ if eq .Status "firing" -}}
+      📝 Ce qui se passe :
+      {{ template "kobapay.appName" .Labels.application }} utilise {{ .Annotations.value }} de sa heap maximale, en continu depuis plus de 5 minutes. Causes probables : pic de trafic, fuite mémoire, gros objets gardés en mémoire.
+
+      💥 Impact :
+      Garbage collections fréquents puis lenteurs. Si la heap continue de monter, le service finit en OutOfMemoryError et redémarre, ce qui interrompt les opérations en cours.
+
+      🛠️ Que faire :
+      1) Dashboard, section « JVM health » (heap et GC). 2) Chercher OutOfMemoryError ou des warnings GC dans les logs. 3) Si l'usage monte sans jamais redescendre, faire un heap dump pour chercher une fuite. 4) En attendant, redémarrer le service ou augmenter -Xmx.
+      {{- else -}}
+      ✅ Retour à la normale : la heap de {{ template "kobapay.appName" .Labels.application }} est repassée sous le seuil.
+      {{- end }}
+      {{- end }}
+
+      {{- /* Disk: the disk seen by the JVM (not the PostgreSQL disk) is filling up. */ -}}
+      {{ define "kobapay.body.disk" -}}
+      {{ if eq .Status "firing" -}}
+      📝 Ce qui se passe :
+      Le disque vu par {{ template "kobapay.appName" .Labels.application }} est rempli à {{ .Annotations.value }} depuis plus de 5 minutes. Causes probables : logs qui grossissent, images ou volumes Docker, fichiers temporaires.
+
+      💥 Impact :
+      Au-delà de 90 %, l'application ne peut plus écrire ses fichiers (logs, fichiers temporaires), ce qui peut provoquer des erreurs ou un crash. Ce n'est pas le disque de PostgreSQL.
+
+      🛠️ Que faire :
+      1) Voir ce qui occupe l'espace : docker system df, du -sh sur les dossiers de données et de logs. 2) Nettoyer les images et volumes inutilisés (docker system prune), faire une rotation des vieux logs. 3) Étendre le disque si la croissance est légitime.
+      {{- else -}}
+      ✅ Retour à la normale : le disque de {{ template "kobapay.appName" .Labels.application }} est repassé sous le seuil.
+      {{- end }}
+      {{- end }}
+
+      {{- /* Fallback for any alert without its own body (DatasourceError, NoData of a future rule...). */ -}}
+      {{ define "kobapay.body.default" -}}
+      📝 Ce qui se passe :
+      {{ or .Annotations.summary .Annotations.description "Voir la règle pour le détail." }}
+      {{- end }}
+
+      {{- /* ================= One alert block: header, measure, its own body, facts, links ================= */ -}}
       {{ define "kobapay.alert" -}}
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
       {{ if eq .Status "firing" }}🔴 EN COURS{{ else }}🟢 RÉSOLUE{{ end }} · {{ template "kobapay.title" . }}
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      📌 Résumé : {{ or .Annotations.summary "–" }}
+      {{ template "kobapay.measure" . }}
 
-      📊 {{ or .Annotations.metric "Valeur mesurée" }} : {{ or .Annotations.value .ValueString "–" }}{{ if .Annotations.threshold }} (seuil : {{ .Annotations.threshold }}){{ end }}
+      {{ if eq .Labels.alertname "Service down" -}}
+      {{ template "kobapay.body.service-down" . }}
+      {{- else if eq .Labels.alertname "Infrastructure down" -}}
+      {{ template "kobapay.body.infra-down" . }}
+      {{- else if eq .Labels.alertname "HTTP 5xx errors ≥ 70%" -}}
+      {{ template "kobapay.body.http-5xx" . }}
+      {{- else if eq .Labels.alertname "JVM heap ≥ 80%" -}}
+      {{ template "kobapay.body.jvm-heap" . }}
+      {{- else if eq .Labels.alertname "Disk usage ≥ 70%" -}}
+      {{ template "kobapay.body.disk" . }}
+      {{- else -}}
+      {{ template "kobapay.body.default" . }}
+      {{- end }}
 
-      📝 Ce qui s'est passé :
-      {{ or .Annotations.description "–" }}
+      {{ template "kobapay.facts" . }}
 
-      ⚠️ Gravité : {{ template "kobapay.severity" .Labels.severity }}
-      🧩 Service : {{ template "kobapay.appName" .Labels.application }}
-      {{ if .Labels.instance }}🖥️ Instance : {{ .Labels.instance }}
-      {{ end }}
-      🕐 Début : {{ .StartsAt.Format "02/01/2006 à 15:04:05" }}{{ if eq .Status "resolved" }}
-      🕑 Fin : {{ .EndsAt.Format "02/01/2006 à 15:04:05" }}{{ end }}
-
-      💥 Impact probable :
-      {{ or .Annotations.impact "–" }}
-
-      🛠️ Actions recommandées :
-      {{ or .Annotations.action "–" }}
-
-      🔗 Voir la règle : {{ .GeneratorURL }}
-      {{- /* DashboardURL is only filled when the rule has a __dashboardUid__ annotation; the line is skipped otherwise. */}}
-      {{ if .DashboardURL }}🔗 Dashboard : {{ .DashboardURL }}
-      {{ end }}🔕 Mettre en silence : {{ .SilenceURL }}
+      {{ template "kobapay.links" . }}
       {{ end }}
 
       {{- /* Email body: counters, then firing alerts first, resolved alerts after. */ -}}
@@ -91,7 +251,8 @@ contactPoints:
 policies:
   - orgId: 1
     receiver: kobapay-email
-    # One email per rule and per service: alerts of the same rule on the same service are grouped together.
+    # One email per severity: every alert of the KobaPay folder that fires together (several services down at once)
+    # goes in the same email instead of one email per rule and per service.
     group_by: [alertname, application]
     group_wait: 30s
     group_interval: 5m

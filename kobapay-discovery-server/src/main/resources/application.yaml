@@ -26,3 +26,15 @@ koba-pay:
     max-file-size: ${LOG_MAX_FILE_SIZE:10MB}
     max-history-days: ${LOG_MAX_HISTORY_DAYS:30}
     total-size-cap: ${LOG_TOTAL_SIZE_CAP:1GB}
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      # Publishes the latency buckets of every HTTP request: needed for p50 / p95 / p99 in Grafana (histogram_quantile)
+      percentiles-histogram:
+        http.server.requests: true
