@@ -2,14 +2,13 @@
 <!--
     Logback configuration of the service.
 
-    - CONSOLE: same output as before (Spring Boot default), so "docker logs" keeps working.
-    - FILE:    one log file per day, named with the date, e.g. logs/user-wallet-service-2026-12-09.0.log
-               When the file of the day reaches the maximum size, a new one is started for the same day
-               (…-2026-12-09.1.log, …-2026-12-09.2.log, …); at midnight the numbering restarts with the new date.
-               Old files are deleted after the retention period or when the total size cap is exceeded.
+    - CONSOLE: always active (IntelliJ, "docker logs").
+    - FILE:    only active with the "docker" Spring profile. One log file per day, e.g.
+               logs/user-wallet-service-2026-12-09.0.log. A new numbered file is started when the maximum
+               size is reached; old files are deleted after the retention period or when the total size cap
+               is exceeded.
 
-    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment
-variables).
+    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment variables).
     Log levels stay under "logging.level" in application.yaml.
 -->
 <configuration>
@@ -17,49 +16,48 @@ variables).
     <include resource="org/springframework/boot/logging/logback/defaults.xml" />
 
     <springProperty scope="context" name="APP_NAME" source="spring.application.name"
-        defaultValue="application" />
+                    defaultValue="application" />
     <springProperty scope="context" name="LOG_DIR" source="koba-pay.logging.directory"
-        defaultValue="logs" />
+                    defaultValue="logs" />
     <springProperty scope="context" name="LOG_MAX_FILE_SIZE" source="koba-pay.logging.max-file-size"
-        defaultValue="10MB" />
+                    defaultValue="10MB" />
     <springProperty scope="context" name="LOG_MAX_HISTORY_DAYS"
-        source="koba-pay.logging.max-history-days" defaultValue="30" />
+                    source="koba-pay.logging.max-history-days" defaultValue="30" />
     <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP"
-        source="koba-pay.logging.total-size-cap" defaultValue="1GB" />
+                    source="koba-pay.logging.total-size-cap" defaultValue="1GB" />
 
-    <!--
-        File log pattern, built for quick debugging:
-        date (ms precision, with timezone offset) | level | pid | thread | trace id | logger | message
-        - %-5level      : fixed-width level (aligned columns, easy to grep)
-        - %thread       : thread name, to follow concurrent requests
-        - %X{traceId}   : correlation id (MDC), empty if not set
-        - %logger{36}   : abbreviated logger name (component/class)
-        - %wEx          : stack trace, Spring Boot style (with %n at the end)
-    -->
+    <!-- date | level | pid | thread | trace id | logger | message -->
     <property name="FILE_LOG_PATTERN"
-        value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
+              value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
 
     <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
 
-    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <!-- No <file> element on purpose: the file being written is already the dated one -->
-        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <!-- %d = day of the file, %i = index of the file inside that day (starts at 0) -->
-            <fileNamePattern>${LOG_DIR}/${APP_NAME}-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-            <maxFileSize>${LOG_MAX_FILE_SIZE}</maxFileSize>
-            <maxHistory>${LOG_MAX_HISTORY_DAYS}</maxHistory>
-            <totalSizeCap>${LOG_TOTAL_SIZE_CAP}</totalSizeCap>
-            <cleanHistoryOnStart>true</cleanHistoryOnStart>
-        </rollingPolicy>
-        <encoder>
-            <pattern>${FILE_LOG_PATTERN}</pattern>
-            <charset>${FILE_LOG_CHARSET}</charset>
-        </encoder>
-    </appender>
+    <!-- Docker only: the appender is not even created outside this profile, so no "logs" folder appears -->
+    <springProfile name="docker">
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${LOG_DIR}/${APP_NAME}-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+                <maxFileSize>${LOG_MAX_FILE_SIZE}</maxFileSize>
+                <maxHistory>${LOG_MAX_HISTORY_DAYS}</maxHistory>
+                <totalSizeCap>${LOG_TOTAL_SIZE_CAP}</totalSizeCap>
+                <cleanHistoryOnStart>true</cleanHistoryOnStart>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+                <charset>${FILE_LOG_CHARSET}</charset>
+            </encoder>
+        </appender>
 
-    <root level="INFO">
-        <appender-ref ref="CONSOLE" />
-        <appender-ref ref="FILE" />
-    </root>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE" />
+            <appender-ref ref="FILE" />
+        </root>
+    </springProfile>
+
+    <springProfile name="!docker">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE" />
+        </root>
+    </springProfile>
 
 </configuration>

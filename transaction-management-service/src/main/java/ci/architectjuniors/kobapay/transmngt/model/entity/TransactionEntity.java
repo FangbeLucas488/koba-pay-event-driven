@@ -5,19 +5,25 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Each row represents one movement on one wallet. Wallet identity can be unresolved while the
- * transaction is PENDING. A transfer creates two rows (a sender withdrawal and a recipient deposit)
+ * Each row represents one movement on one wallet. Wallet identity can be
+ * unresolved while the
+ * transaction is PENDING. A transfer creates two rows (a sender withdrawal and
+ * a recipient deposit)
  * that share the same {@code transferReference}.
  *
  * <p>
- * There are no JPA relationships to users or wallets because they belong to user-wallet-service.
- * Their IDs and a snapshot of their names are stored at the time of the operation, allowing history,
+ * There are no JPA relationships to users or wallets because they belong to
+ * user-wallet-service.
+ * Their IDs and a snapshot of their names are stored at the time of the
+ * operation, allowing history,
  * name search, and counterparty display without a remote call.
  */
 @Entity
@@ -26,9 +32,12 @@ import java.util.UUID;
         @Index(name = "idx_transactions_user_created", columnList = "user_id, created_at DESC"),
         @Index(name = "idx_transactions_transfer_reference", columnList = "transfer_reference")
 }, uniqueConstraints = {
-        // Database guard: a transfer can have only one reversal leg per transaction type.
-        @UniqueConstraint(name = "uk_transactions_reversal_leg", columnNames = {"reversal_of_transfer_reference", "type"})
+        // Database guard: a transfer can have only one reversal leg per transaction
+        // type.
+        @UniqueConstraint(name = "uk_transactions_reversal_leg", columnNames = { "reversal_of_transfer_reference",
+                "type" })
 })
+@EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,7 +49,8 @@ public class TransactionEntity {
     private Long id;
 
     /**
-     * Public reference and idempotency key for user-wallet-service calls, generated when the object
+     * Public reference and idempotency key for user-wallet-service calls, generated
+     * when the object
      * is created and reused for every retry of the same row.
      */
     @Column(nullable = false, unique = true, updatable = false)
@@ -50,7 +60,8 @@ public class TransactionEntity {
     @Column(name = "wallet_id")
     private Long walletId;
 
-    // Wallet owner copied at creation to filter the user's transactions and find their latest
+    // Wallet owner copied at creation to filter the user's transactions and find
+    // their latest
     // transaction without calling the other service.
     @Column(name = "user_id")
     private Long userId;
@@ -73,7 +84,8 @@ public class TransactionEntity {
     private BigDecimal amount;
 
     /**
-     * Remains empty while PENDING because the balance is known only after user-wallet-service responds.
+     * Remains empty while PENDING because the balance is known only after
+     * user-wallet-service responds.
      */
     @Column(name = "balance_after", precision = 19, scale = 0)
     private BigDecimal balanceAfter;
@@ -96,7 +108,8 @@ public class TransactionEntity {
     @Column(name = "reversal_of_transfer_reference")
     private UUID reversalOfTransferReference;
 
-    // ---- Transfer counterparty snapshot. All fields are null for standalone deposits or withdrawals.
+    // ---- Transfer counterparty snapshot. All fields are null for standalone
+    // deposits or withdrawals.
 
     @Column(name = "counterparty_wallet_id")
     private Long counterpartyWalletId;
@@ -114,10 +127,20 @@ public class TransactionEntity {
     private String counterpartyPhoneNumber;
 
     /**
-     * Shared by both legs of a transfer; null for a standalone deposit or withdrawal.
+     * Shared by both legs of a transfer; null for a standalone deposit or
+     * withdrawal.
      */
     @Column(name = "transfer_reference")
     private UUID transferReference;
+
+    /**
+     * Id of the user who initiated the operation (the HTTP caller, e.g. the admin
+     * who reverses a transfer).
+     * Null when the system created the row itself (refund after a failed step).
+     */
+    @CreatedBy
+    @Column(name = "initiated_by", updatable = false)
+    private Long initiatedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

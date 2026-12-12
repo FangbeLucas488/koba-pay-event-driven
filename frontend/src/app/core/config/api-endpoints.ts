@@ -28,7 +28,7 @@ export const API_ENDPOINTS = {
     collection: `${USER_WALLET}/wallets`,
     byId: (walletId: number) => `${USER_WALLET}/wallets/${walletId}`,
     byOwner: (userId: number) => `${USER_WALLET}/wallets/users/${userId}`,
-    byPhone: `${USER_WALLET}/wallets/phone`, // ?phoneNumber=...
+    // byPhone: `${USER_WALLET}/wallets/phone`, // Endpoint HTTP inutilise; lookup interne uniquement.
     balance: (walletId: number) => `${USER_WALLET}/wallets/${walletId}/balance`,
     // This history endpoint is restricted to administrators by the backend.
     transactions: (walletId: number) => `${TRANSACTION}/transactions/wallet/${walletId}`,

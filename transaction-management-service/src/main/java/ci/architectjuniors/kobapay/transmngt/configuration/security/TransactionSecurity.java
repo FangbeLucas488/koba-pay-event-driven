@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
  * Transaction ownership checks use the {@code user_id} column in this service's database,
  * without calling user-wallet-service.
  */
-@Component
+@Component("transactionSecurity")
 @RequiredArgsConstructor
 public class TransactionSecurity {
 
