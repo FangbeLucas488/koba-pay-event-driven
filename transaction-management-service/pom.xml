@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
 		<groupId>org.springframework.boot</groupId>
@@ -45,7 +45,8 @@
 		</dependencies>
 	</dependencyManagement>
 	<dependencies>
-		<!-- Shared KobaPay library: exceptions, Keycloak token validation, CORS, OpenAPI, DTOs. Run "mvn install" in kobapay-common first. -->
+		<!-- Shared KobaPay library: exceptions, Keycloak token validation, CORS, OpenAPI, DTOs. Run
+		"mvn install" in kobapay-common first. -->
 		<dependency>
 			<groupId>ci.architectjuniors.kobapay</groupId>
 			<artifactId>kobapay-common</artifactId>
@@ -73,7 +74,8 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
-		<!-- Observability: Actuator hosts the tracing auto-configuration; OpenTelemetry exports spans over OTLP
+		<!-- Observability: Actuator hosts the tracing auto-configuration; OpenTelemetry exports
+		spans over OTLP
 		(see compose/ for the Zipkin stack) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -84,7 +86,8 @@
 			<artifactId>spring-boot-starter-opentelemetry</artifactId>
 		</dependency>
 
-		<!-- Metrics: Prometheus registry, scraped on /actuator/prometheus (see metrics/ for the Prometheus + Grafana stack) -->
+		<!-- Metrics: Prometheus registry, scraped on /actuator/prometheus (see metrics/ for the
+		Prometheus + Grafana stack) -->
 		<dependency>
 			<groupId>io.micrometer</groupId>
 			<artifactId>micrometer-registry-prometheus</artifactId>
@@ -103,6 +106,17 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+		</dependency>
+		<!-- Rate limiting of the transfers (token bucket per user) -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>8.23.0</version>
+		</dependency>
+		<!-- Evicts the buckets of inactive users (version managed by Spring Boot) -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.mapstruct</groupId>
@@ -165,7 +179,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webclient</artifactId>
 		</dependency>
-    </dependencies>
+	</dependencies>
 
 	<build>
 		<plugins>

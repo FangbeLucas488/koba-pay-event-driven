@@ -17,24 +17,23 @@ variables).
     <include resource="org/springframework/boot/logging/logback/defaults.xml" />
 
     <springProperty scope="context" name="APP_NAME" source="spring.application.name"
-        defaultValue="application" />
+                    defaultValue="application" />
     <springProperty scope="context" name="LOG_DIR" source="koba-pay.logging.directory"
-        defaultValue="logs" />
+                    defaultValue="logs" />
     <springProperty scope="context" name="LOG_MAX_FILE_SIZE" source="koba-pay.logging.max-file-size"
-        defaultValue="10MB" />
+                    defaultValue="10MB" />
     <springProperty scope="context" name="LOG_MAX_HISTORY_DAYS"
-        source="koba-pay.logging.max-history-days" defaultValue="30" />
+                    source="koba-pay.logging.max-history-days" defaultValue="30" />
     <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP"
-        source="koba-pay.logging.total-size-cap" defaultValue="1GB" />
+                    source="koba-pay.logging.total-size-cap" defaultValue="1GB" />
 
     <!-- date | level | pid | thread | trace id | logger | message -->
     <property name="FILE_LOG_PATTERN"
-        value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
+              value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
 
     <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
 
-    <!-- Docker only: the appender is not even created outside this profile, so no "logs" folder
-    appears -->
+    <!-- Docker only: the appender is not even created outside this profile, so no "logs" folder appears -->
     <springProfile name="docker">
         <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
             <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">

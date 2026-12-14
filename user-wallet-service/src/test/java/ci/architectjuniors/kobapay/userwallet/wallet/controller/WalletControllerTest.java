@@ -171,18 +171,19 @@ class WalletControllerTest {
     }
 
     // ==================================================================
-    // GET /by-phone
+    // GET /wallets/phone: endpoint HTTP desactive
     // ==================================================================
-
-    @Test
-    @DisplayName("GET /wallets/by-phone: 200 and the wallet with its owner")
-    void getByPhoneNumber_shouldReturnWallet() throws Exception {
-        when(walletService.getByPhoneNumber("+2250701020304")).thenReturn(WALLET);
-
-        mockMvc.perform(get("/wallets/phone").param("phoneNumber", "+2250701020304"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ownerFirstName").value("Awa"));
-    }
+    /*
+     * @Test
+     * @DisplayName("GET /wallets/phone: 200 and the wallet with its owner")
+     * void getByPhoneNumber_shouldReturnWallet() throws Exception {
+     *     when(walletService.getByPhoneNumber("+2250701020304")).thenReturn(WALLET);
+     *
+     *     mockMvc.perform(get("/wallets/phone").param("phoneNumber", "+2250701020304"))
+     *             .andExpect(status().isOk())
+     *             .andExpect(jsonPath("$.ownerFirstName").value("Awa"));
+     * }
+     */
 
     // ==================================================================
     // POST /{id}/credit and /{id}/debit (service scopes: see WalletControllerSecurityTest)

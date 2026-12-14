@@ -85,20 +85,21 @@ public class WalletController {
         return walletService.getBalance(id);
     }
 
-    /**
-     * Returns the wallet associated with a phone number (the "+" is preserved by
-     * the query parameter).
+    /*
+     * Endpoint HTTP /wallets/phone volontairement desactive.
+     * Le lookup par numero reste reserve au traitement interne des transferts.
+     *
+     * @Operation(summary = "Retrieve a wallet by phone number", description = "Any authenticated user (needed to find a transfer recipient).")
+     * @ApiResponses({
+     *         @ApiResponse(responseCode = "200", description = "Wallet found", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
+     *         @ApiResponse(responseCode = "404", description = "No wallet found for this number", content = @Content(schema = @Schema(implementation = ApiError.class)))
+     * })
+     * @PreAuthorize("isAuthenticated()")
+     * @GetMapping("/phone")
+     * public WalletResponse getByPhoneNumber(@RequestParam String phoneNumber) {
+     *     return walletService.getByPhoneNumber(phoneNumber);
+     * }
      */
-    @Operation(summary = "Retrieve a wallet by phone number", description = "Any authenticated user (needed to find a transfer recipient).")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Wallet found", content = @Content(schema = @Schema(implementation = WalletResponse.class))),
-            @ApiResponse(responseCode = "404", description = "No wallet found for this number", content = @Content(schema = @Schema(implementation = ApiError.class)))
-    })
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping("/phone")
-    public WalletResponse getByPhoneNumber(@RequestParam String phoneNumber) {
-        return walletService.getByPhoneNumber(phoneNumber);
-    }
 
     /**
      * Applies an idempotent credit over the legacy, scope-protected HTTP endpoint.
