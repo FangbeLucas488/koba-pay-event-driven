@@ -31,7 +31,6 @@
               value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level ${PID:-} --- [%15.15thread] [%X{traceId:-}] %-36.36logger{35} : %msg%n%wEx" />
 
     <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
-
     <!-- Docker only: the appender is not even created outside this profile, so no "logs" folder appears -->
     <springProfile name="docker">
         <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">

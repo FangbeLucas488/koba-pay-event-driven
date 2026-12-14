@@ -8,7 +8,8 @@
                size is reached; old files are deleted after the retention period or when the total size cap
                is exceeded.
 
-    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment variables).
+    Everything is configurable under "koba-pay.logging" in application.yaml (or by environment
+variables).
     Log levels stay under "logging.level" in application.yaml.
 -->
 <configuration>
