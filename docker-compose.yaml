@@ -230,7 +230,7 @@ services:
   # ---------------------------------------------------------------- kobapay-gateway
   # Single entry point: routes /api/v1/... to the services found in the Eureka registry, and forwards
   # POST /identity-service/token and /identity-service/logout to Keycloak (login, refresh, logout) without any logic.
-  # In production only this port should be published; the service ports above are kept for local development.
+  # Microservices stay on the private Docker network; only the gateway port is published.
   kobapay-gateway:
     build: ./kobapay-gateway
     container_name: kobapay-gateway
@@ -245,6 +245,8 @@ services:
       # Keycloak, target of /identity-service/**: the base URL is how this container reaches it
       KEYCLOAK_BASE_URL: http://keycloak:8080
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-kobapay}
+      # Address of Keycloak as the browser sees it: the "iss" claim of the tokens the gateway validates
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
       SPRING_PROFILES_ACTIVE: docker
       LOG_DIR: /app/logs

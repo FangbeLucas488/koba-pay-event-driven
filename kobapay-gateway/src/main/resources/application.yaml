@@ -5,10 +5,31 @@ spring:
     import:
       - "optional:file:.env[.properties]"
       - "optional:file:../.env[.properties]"
+  security:
+    oauth2:
+      client:
+        # Client of the gateway, needed by TokenRelay. Public client of the front-end, explicit endpoints (no discovery
+        # call at startup). No login is started from the gateway: requests carry a Bearer token (see SecurityConfig).
+        registration:
+          keycloak:
+            client-id: kobapay-web
+            client-authentication-method: none
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid
+        provider:
+          keycloak:
+            authorization-uri: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/auth
+            token-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/token
+            jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+            user-name-attribute: preferred_username
   cloud:
     gateway:
       server:
         webflux:
+          default-filters:
+            # Relays the OAuth2 access token of the logged-in user to the service (Authorization: Bearer ...)
+            - TokenRelay=
           # Pure pass-through to Keycloak: no controller, no business logic. The front-end uses the PUBLIC client
           # "kobapay-web" (no secret), so nothing has to be added to the request.
           # The service routes (/api/v1/<service-id>/**) are built from Eureka by ServiceIdRouteDefinitionLocator.
@@ -61,6 +82,18 @@ koba-pay:
     total-size-cap: ${LOG_TOTAL_SIZE_CAP:1GB}
   gateway:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+    # The gateway rejects (401) any request without a valid Keycloak access token, before routing it.
+    security:
+      # Validation of the Keycloak access tokens. The issuer is the PUBLIC address of the realm (the "iss" claim);
+      # the keys are downloaded from the address this service really uses to reach Keycloak (inside Docker: keycloak:8080).
+      issuer: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}
+      jwk-set-uri: ${KEYCLOAK_BASE_URL:http://localhost:8180}/realms/${KEYCLOAK_REALM:kobapay}/protocol/openid-connect/certs
+    rate-limit:
+      transfer:
+        # Public path of the transfer creation (POST only) and the attempts allowed per user (id read from the JWT)
+        path: /api/v1/transaction-management-service/transfers
+        max-attempts: ${TRANSFER_RATE_LIMIT_MAX_ATTEMPTS:5}
+        window: ${TRANSFER_RATE_LIMIT_WINDOW:1m}
     # Fault tolerance applied by ServiceIdRouteDefinitionLocator to every route that targets a microservice
     # (the Keycloak pass-through routes are not concerned).
     resilience:

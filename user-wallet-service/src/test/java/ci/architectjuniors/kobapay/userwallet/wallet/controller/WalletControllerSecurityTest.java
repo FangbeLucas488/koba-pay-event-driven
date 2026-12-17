@@ -12,30 +12,23 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.UUID;
-
-import static ci.architectjuniors.kobapay.userwallet.support.TestTokens.service;
 import static ci.architectjuniors.kobapay.userwallet.support.TestTokens.user;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Who may read a wallet (role / ownership) and who may move a balance (service scope only).
+ * Who may read a wallet (role / ownership). Balances are never moved over HTTP (see WalletMovementProcessor).
  * Signature, issuer and audience are checked by Spring's JwtDecoder (mocked here).
  */
 @WebMvcTest(WalletController.class)
 @Import({SecurityConfig.class, KeycloakJwtAuthenticationConverter.class, SecurityErrorHandler.class,
         WalletSecurity.class})
 class WalletControllerSecurityTest {
-
-    private static final String MOVEMENT = "{\"amount\": 1000, \"reference\": \"" + UUID.randomUUID() + "\"}";
 
     @Autowired
     MockMvc mvc;
@@ -74,31 +67,4 @@ class WalletControllerSecurityTest {
     void admin_canListAllWallets() throws Exception {
         mvc.perform(get("/wallets").with(user(1L, Role.ADMIN))).andExpect(status().isOk());
     }
-
-    // ---------- credit / debit: service scopes only ----------
-
-//    @Test
-//    void creditScope_canCredit() throws Exception {
-//        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-//                .with(service("wallet:credit"))).andExpect(status().isOk());
-//    }
-//
-//    @Test
-//    void debitScope_canDebit() throws Exception {
-//        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-//                .with(service("wallet:debit"))).andExpect(status().isOk());
-//    }
-//
-//    @Test
-//    void creditScope_cannotDebit_returns403() throws Exception {
-//        mvc.perform(post("/wallets/1/debit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-//                .with(service("wallet:credit"))).andExpect(status().isForbidden());
-//    }
-//
-//    @Test
-//    void user_evenAdminWithUserScopes_cannotCreditDirectly_returns403() throws Exception {
-//        mvc.perform(post("/wallets/1/credit").contentType(MediaType.APPLICATION_JSON).content(MOVEMENT)
-//                        .with(user(1L, Role.ADMIN, "wallet:deposit", "wallet:withdraw", "transfer:send")))
-//                .andExpect(status().isForbidden());
-//    }
 }

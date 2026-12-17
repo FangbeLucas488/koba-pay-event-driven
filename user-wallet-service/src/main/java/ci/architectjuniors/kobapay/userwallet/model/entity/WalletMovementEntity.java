@@ -3,6 +3,8 @@ package ci.architectjuniors.kobapay.userwallet.model.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -18,6 +20,7 @@ import java.util.UUID;
 @Table(name = "wallet_movements", indexes = {
         @Index(name = "idx_wallet_movements_wallet", columnList = "wallet_id")
 })
+@EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor
 public class WalletMovementEntity {
@@ -45,6 +48,11 @@ public class WalletMovementEntity {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** Id of the user who started the movement (X-User-Id header of the command); null when the system did. */
+    @CreatedBy
+    @Column(name = "created_by", updatable = false, length = 100)
+    private String createdBy;
 
     public WalletMovementEntity(UUID reference, Long walletId, WalletMovementType type, BigDecimal amount,
                                 BigDecimal balanceAfter) {

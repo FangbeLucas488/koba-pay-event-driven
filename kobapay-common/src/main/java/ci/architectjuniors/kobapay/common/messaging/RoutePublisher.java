@@ -31,14 +31,17 @@ public class RoutePublisher {
     private final DeadLetterRoute route;
 
     /**
-     * Sends a business object to the main queue.
+     * Sends a business object to the main queue. The user logged in on the calling thread (read from the
+     * {@code SecurityContextHolder}) is added to the {@code X-User-Id} header automatically: callers pass nothing.
      *
+     * @param postProcessor adds the other headers (e.g. the inter-service tokens)
      * @throws MessagingUnavailableException if the broker cannot be reached or did not confirm the message
      */
     public void publish(Object payload, MessagePostProcessor postProcessor) {
         try {
             sendAndWaitForConfirm(operations -> operations.convertAndSend(
-                    route.exchange(), route.routingKey(), payload, postProcessor));
+                    route.exchange(), route.routingKey(), payload,
+                    UserIdentityPostProcessor.currentUserAnd(postProcessor)));
         } catch (AmqpException refused) {
             throw new MessagingUnavailableException("Message could not be published to " + route.mainQueue(), refused);
         }

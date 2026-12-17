@@ -3,7 +3,6 @@ package ci.architectjuniors.kobapay.userwallet.configuration.properties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -50,8 +49,4 @@ public record KeycloakProperties(
         return "/admin/realms/" + realm;
     }
 
-    public @Nullable String loginClientSecret() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'loginClientSecret'");
-    }
 }

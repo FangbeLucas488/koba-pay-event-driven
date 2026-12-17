@@ -24,6 +24,8 @@ public class WalletMovementResultPublisher {
     public void publish(WalletMovementResult result) {
         // One new access + refresh token pair per message: a refresh token can be used only once.
         // Published to the result queue only: if it cannot keep the message, RabbitMQ dead-letters it
+        // Runs inside the listener call: RoutePublisher reads the origin user of the command from the SecurityContext
+        // and sends it back in X-User-Id, so the whole flow keeps naming the person who started it.
         routePublisher.publish(result, new BearerTokenPostProcessor(serviceTokenProvider.newMessageTokens()));
         log.debug("Result {} published", result.reference());
     }

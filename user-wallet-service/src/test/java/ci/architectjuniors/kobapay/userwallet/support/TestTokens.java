@@ -33,16 +33,4 @@ public final class TestTokens {
                 .build();
         return authentication(CONVERTER.convert(jwt));
     }
-
-    /**
-     * A service account (client credentials token): no user id, no role, only scopes.
-     */
-    public static RequestPostProcessor service(String... scopes) {
-        Jwt jwt = Jwt.withTokenValue("test-token")
-                .header("alg", "RS256")
-                .subject("service-account")
-                .claim("scope", String.join(" ", scopes))
-                .build();
-        return authentication(CONVERTER.convert(jwt));
-    }
 }

@@ -94,6 +94,9 @@ export class AuthService {
   private readonly session = signal<AuthResponse | null>(this.restoreSession());
   /** The refresh request in progress, shared so that parallel API calls never refresh twice. */
   private refreshInFlight$: Observable<string> | null = null;
+  /** One backend check per access token; concurrent route guards share the same request. */
+  private sessionValidation$: Observable<boolean> | null = null;
+  private validatedAccessToken: string | null = null;
   /** ID of the interval that proactively refreshes the access token in the background. */
   private proactiveRefreshInterval: ReturnType<typeof setInterval> | null = null;
   private initialized = false;
@@ -104,8 +107,7 @@ export class AuthService {
   readonly isAdmin = computed(() => hasAdminRole(this.session()?.user));
   /**
    * `true` when the refresh token was rejected by Keycloak (expired / revoked / already used).
-   * The user is NOT signed out automatically: they can keep using the app until they
-   * explicitly click the logout button. The UI can react to this signal to show a banner.
+   * The stale local session is cleared and the user is sent back to login.
    */
   readonly refreshFailed = computed(() => this._refreshFailed());
   private readonly _refreshFailed = signal(false);
@@ -241,15 +243,63 @@ export class AuthService {
     if (expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS) return of(session.accessToken);
 
     return this.refreshAccessToken(session.accessToken).pipe(
-      // The renewal failed: send the request anyway, the API answers 401 if the token is really refused
-      // (instead of failing every request with the error of the token endpoint).
+      // On transient refresh failures, let the API decide whether the existing access token still works.
       catchError(() => of(session.accessToken)),
     );
   }
 
   /**
+   * Confirms that a restored browser session still belongs to a profile known by the backend.
+   * A removed/recreated Keycloak realm invalidates the JWT (401); a deleted wallet-service database
+   * removes the profile (404). In either case the local credentials are stale and must not pass guards.
+   */
+  validateSession(): Observable<boolean> {
+    const session = this.session();
+    if (!session) return of(false);
+    if (this.validatedAccessToken === session.accessToken) return of(true);
+    if (this.sessionValidation$) return this.sessionValidation$;
+
+    const validation$ = this.getValidAccessToken().pipe(
+      switchMap((accessToken) => {
+        if (!accessToken) return of(false);
+        return this.http
+          .get<User>(API_ENDPOINTS.auth.me, {
+            headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }),
+          })
+          .pipe(
+            map((user) => {
+              const currentSession = this.session();
+              if (!currentSession || (currentSession.user && currentSession.user.id !== user.id)) {
+                return false;
+              }
+              this.session.set({ ...currentSession, user });
+              this.validatedAccessToken = currentSession.accessToken;
+              return true;
+            }),
+          );
+      }),
+      catchError((error: unknown) => {
+        if (
+          error instanceof HttpErrorResponse &&
+          (error.status === 401 || error.status === 403 || error.status === 404)
+        ) {
+          this.clearSession();
+          return of(false);
+        }
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        this.sessionValidation$ = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.sessionValidation$ = validation$;
+    return validation$;
+  }
+
+  /**
    * Exchanges the refresh token for a new access token and a new refresh token (Keycloak rotates it),
-   * and stores both. The user is never signed out here, even if Keycloak rejects the refresh token.
+   * and stores both. A refresh token rejected by Keycloak invalidates the local session.
    *
    * @param staleAccessToken the access token the caller found invalid or refused. If another tab already
    *   replaced it, the tokens of that tab are used and no second exchange is made.
@@ -306,9 +356,9 @@ export class AuthService {
       map((renewedSession) => renewedSession.accessToken),
       catchError((error: unknown) => {
         // 400 / 401: the refresh token is expired, revoked or already used.
-        // We do NOT sign the user out automatically: only the logout button does that.
         if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 401)) {
           this._refreshFailed.set(true);
+          this.invalidateSession();
         }
         return throwError(() => error);
       }),
@@ -323,6 +373,7 @@ export class AuthService {
   private startSession(response: AuthResponse, shouldRemember: boolean): void {
     const session = this.withExpiry(response);
     this.session.set(session);
+    this.validatedAccessToken = session.accessToken;
     const targetStorage = shouldRemember ? localStorage : sessionStorage;
     targetStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     this.startProactiveRefresh();
@@ -344,8 +395,15 @@ export class AuthService {
   private clearSession(): void {
     this.stopProactiveRefresh();
     this.session.set(null);
+    this.validatedAccessToken = null;
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  }
+
+  /** Clears invalid credentials and immediately leaves any protected screen. */
+  invalidateSession(): void {
+    this.clearSession();
+    void this.router.navigate(['/login']);
   }
 
   /** Posts a grant to the Keycloak token endpoint, reached through the gateway. */

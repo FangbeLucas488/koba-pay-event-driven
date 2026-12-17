@@ -11,6 +11,7 @@ import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -19,6 +20,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import ci.architectjuniors.kobapay.common.security.MessageAuthenticator;
+import ci.architectjuniors.kobapay.common.security.MessageOrigin;
 import ci.architectjuniors.kobapay.common.security.ServiceTokenProvider;
 import ci.architectjuniors.kobapay.common.security.ServiceTokens;
 import lombok.AccessLevel;
@@ -42,7 +44,9 @@ import lombok.extern.slf4j.Slf4j;
  *       </ul></li>
  *   <li>checks that the token holds the scopes the queue requires;</li>
  *   <li>puts the authentication in the {@code SecurityContext} for the time of the call (so that
- *       {@code @PreAuthorize} on the business beans works exactly like on an HTTP route), then always clears it.</li>
+ *       {@code @PreAuthorize} on the business beans works exactly like on an HTTP route), then always clears it.
+ *       The end user announced in the {@code X-User-Id} header is recorded as {@link MessageOrigin} in the
+ *       authentication details, for the audit columns (see {@code CurrentUser}).</li>
  * </ol>
  *
  * <p>Why two kinds: Keycloak binds a refresh token to the client that obtained it, so only the SENDER of a message can
@@ -161,6 +165,7 @@ public class BearerTokenPreProcessor implements MethodInterceptor {
     }
 
     private Object proceedAs(Authentication sender, MethodInvocation invocation, Message message) throws Throwable {
+        attachOriginUser(sender, message);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(sender);
         SecurityContextHolder.setContext(context);
@@ -174,6 +179,25 @@ public class BearerTokenPreProcessor implements MethodInterceptor {
         } finally {
             // The listener thread is reused: never leave this context for the next message.
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * Remembers the end user announced by the sender ({@code X-User-Id}), so that the audit columns of what the
+     * listener writes (and the messages it sends next) name that person. The user is only recorded in the
+     * authentication details: the authorities, hence the access rights, stay those of the sender.
+     */
+    private static void attachOriginUser(Authentication sender, Message message) {
+        Object header = message.getMessageProperties().getHeader(MessageOrigin.HEADER);
+        if (header == null || !(sender instanceof AbstractAuthenticationToken token)) {
+            return;
+        }
+        String userId = MessageAuthenticator.asText(header).trim();
+        if (MessageOrigin.isValid(userId)) {
+            token.setDetails(new MessageOrigin(userId));
+        } else {
+            log.warn("Message {}: invalid {} header ignored", message.getMessageProperties().getMessageId(),
+                    MessageOrigin.HEADER);
         }
     }
 

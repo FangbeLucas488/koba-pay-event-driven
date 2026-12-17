@@ -19,9 +19,9 @@ function withBearerToken(request: HttpRequest<unknown>, accessToken: string): Ht
 
 /**
  * Attaches a valid bearer token to every private request.
- * - If the access token expires within the refresh margin, it is renewed first (no sign-out).
+ * - If the access token expires within the refresh margin, it is renewed first.
  * - If the API still answers 401, the token is renewed once and the request is replayed.
- * - The user is NEVER signed out automatically: only the logout button disconnects them.
+ * - If Keycloak rejects the refresh token or the retry is still unauthorized, the local session is cleared.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
@@ -44,7 +44,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
             switchMap((renewedToken) =>
               next(withBearerToken(request, renewedToken)).pipe(
                 catchError((retryError: unknown) => {
-                  // Do not auto-sign out on a second 401: only the logout button disconnects the user.
+                  if (retryError instanceof HttpErrorResponse && retryError.status === 401) {
+                    authService.invalidateSession();
+                  }
                   return throwError(() => retryError);
                 }),
               ),

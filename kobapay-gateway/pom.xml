@@ -13,7 +13,7 @@
 	<artifactId>kobapay-gateway</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>kobapay-gateway</name>
-	<description>KobaPay Gateway: single entry point, routing, token check, CORS, request id</description>
+	<description>KobaPay Gateway: single entry point, routing, token check, rate limit, CORS, request id</description>
 	<properties>
 		<java.version>21</java.version>
 		<!-- Release train that supports Spring Boot 4.1 (it decides the Spring Cloud Gateway
@@ -49,6 +49,33 @@
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
 		</dependency>
 
+		<!-- Spring Security (reactive): the gateway is the first line of defence, nothing reaches a service without a token -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<!-- OAuth2 resource server: validates the Keycloak access token (signature, issuer, expiry) before routing -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+		<!-- OAuth2 client: provides the authorized client manager that the TokenRelay filter needs -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+		</dependency>
+		<!-- Rate limiting of the transfers (token bucket per user) -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>8.23.0</version>
+		</dependency>
+		<!-- Evicts the buckets of inactive users (version managed by Spring Boot) -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+
 		<!-- Validates the gateway configuration properties (@Validated) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -76,6 +103,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- spring-security-test: mockJwt() and springSecurity() for the WebTestClient -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 
@@ -123,4 +156,4 @@
 		</plugins>
 	</build>
 
-</project>
+</project>
