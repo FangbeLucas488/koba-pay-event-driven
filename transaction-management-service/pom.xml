@@ -107,17 +107,6 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-oauth2-client</artifactId>
 		</dependency>
-		<!-- Rate limiting of the transfers (token bucket per user) -->
-		<dependency>
-			<groupId>com.bucket4j</groupId>
-			<artifactId>bucket4j_jdk17-core</artifactId>
-			<version>8.23.0</version>
-		</dependency>
-		<!-- Evicts the buckets of inactive users (version managed by Spring Boot) -->
-		<dependency>
-			<groupId>com.github.ben-manes.caffeine</groupId>
-			<artifactId>caffeine</artifactId>
-		</dependency>
 		<dependency>
 			<groupId>org.mapstruct</groupId>
 			<artifactId>mapstruct</artifactId>
@@ -215,4 +204,4 @@
 		</plugins>
 	</build>
 
-</project>
+</project>

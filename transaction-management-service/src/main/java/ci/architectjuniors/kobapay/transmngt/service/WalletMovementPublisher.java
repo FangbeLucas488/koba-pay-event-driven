@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Publishes the wallet movement commands. The JWT granted to this service by Keycloak travels in the
  * {@code Authorization} header of the message (its refresh token travels in {@code X-Refresh-Token}), never in
- * the command itself.
+ * the command itself. The user at the origin of the flow travels in {@code X-User-Id}.
  */
 @Slf4j
 @Component
@@ -50,6 +50,7 @@ public class WalletMovementPublisher {
         try {
             // One new access + refresh token pair per message: a refresh token can be used only once.
             // Published to the command queue only: if it cannot keep the message, RabbitMQ dead-letters it
+            // The logged-in user is added to the X-User-Id header by RoutePublisher, from the SecurityContextHolder
             routePublisher.publish(command, new BearerTokenPostProcessor(serviceTokenProvider.newMessageTokens()));
         } catch (OAuth2AuthorizationException | IllegalStateException unavailable) {
             // Keycloak (service token) is down: the command was NOT sent. A broker failure is already a

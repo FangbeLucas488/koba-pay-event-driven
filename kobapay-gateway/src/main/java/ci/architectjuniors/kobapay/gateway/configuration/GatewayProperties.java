@@ -11,8 +11,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 /**
  * Settings of the gateway ({@code koba-pay.gateway.*}).
@@ -24,7 +26,7 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties(prefix = "koba-pay.gateway")
 public record GatewayProperties(
-                @NotEmpty List<String> allowedOrigins,
+                @NotEmpty List<@NotBlank @Pattern(regexp = "^(?!\\*$).+$") String> allowedOrigins,
                 @NotNull @Valid @DefaultValue Resilience resilience) {
 
         /**
